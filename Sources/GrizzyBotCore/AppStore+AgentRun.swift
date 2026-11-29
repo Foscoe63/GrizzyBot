@@ -231,6 +231,19 @@ extension AppStore {
     ) {
         guard var thread = threads[threadKey] else { return }
         guard let botIdx = bots.firstIndex(where: { $0.id == botId }) else { return }
+        // The monthly spend limit stops a hosted-model run before it starts; models on this Mac are never stopped.
+        if chatCompleter == nil,
+           let notice = SpendCap.blocks(provider: bots[botIdx].modelProvider ?? modelProvider, usage: usage, settings: appConfig.spendCap) {
+            let message = ThreadMessage(
+                id: Ids.new(), threadId: thread.threadId, seq: thread.nextSeq, role: .bot, blocks: [.text(notice)]
+            )
+            thread.messages.append(message)
+            thread.cursor = message.seq
+            threads[threadKey] = thread
+            appendRunLog(botId: botId, kind: "run", text: "blocked: spend limit reached")
+            save()
+            return
+        }
         let run = Run(
             id: Ids.new(),
             botId: botId,

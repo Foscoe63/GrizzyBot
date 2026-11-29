@@ -2,6 +2,12 @@
 
 User-visible changes, newest first. The current version lives in `project.yml`.
 
+## Unreleased
+
+- **Bots can use your Mac's own apps.** New opt-in tools for Reminders, Calendar, Contacts, Notes, Music and read-only Mail. Each starts switched off in Settings → Tools; changes (adding a reminder or event, creating a note, controlling Music) ask for approval, and note and mail text is fenced as outside content. macOS asks for each permission the first time a tool is used.
+- **Monthly spend limit.** Settings → General → Spend limit stops runs on hosted models once the estimated month's cost reaches your limit. You enter the per-million-token prices, models on this Mac never count, and 0 turns it off.
+- **Needs you, in the menu bar.** Every bot waiting on an approval is listed in the menu bar with Allow and Deny, so you can answer without opening the window.
+
 ## 0.19.7 — Steadier prompt caching
 
 - **Only the unchanging part of the system prompt is cached.** The date, memory, goal and other per-turn details now sit after the cache boundary, so a changing memory or a new day no longer invalidates the cached prompt prefix on Anthropic models.

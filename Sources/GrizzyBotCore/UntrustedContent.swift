@@ -11,6 +11,8 @@ public enum UntrustedContent {
         case "web_search", "web_fetch", "plugin_call", "mcp_call", "mcp_list_tools",
              "search_knowledge", "toolport_call_tool", "call_tool_by_name", "toolport_search_tools":
             return true
+        case _ where AppleApps.outsideContentToolIds.contains(name):
+            return true
         default:
             // First-class MCP tools are promoted as `server-slug__tool`.
             return name.contains("__")

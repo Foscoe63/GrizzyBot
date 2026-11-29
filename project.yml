@@ -192,6 +192,9 @@ targets:
         NSPrincipalClass: NSApplication
         NSMicrophoneUsageDescription: GrizzyBot uses the microphone so you can dictate messages to a bot.
         NSSpeechRecognitionUsageDescription: GrizzyBot uses on-device speech recognition to turn dictation into chat text.
+        NSCalendarsFullAccessUsageDescription: GrizzyBot lets a bot read and add events in Calendar when you turn the Calendar tool on.
+        NSRemindersFullAccessUsageDescription: GrizzyBot lets a bot list, add and complete reminders when you turn the Reminders tool on.
+        NSContactsUsageDescription: GrizzyBot lets a bot look up people in Contacts when you turn the Contacts tool on.
         NSAppleEventsUsageDescription: GrizzyBot agents can open URLs and control this Mac when a bot’s computer mode is This Mac.
         NSScreenCaptureUsageDescription: GrizzyBot captures the screen so a bot can see this Mac when computer mode is This Mac.
         NSAccessibilityUsageDescription: GrizzyBot uses Accessibility so a bot can see and control this Mac when computer mode is This Mac.
