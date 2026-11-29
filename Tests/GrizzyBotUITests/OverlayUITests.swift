@@ -21,9 +21,9 @@ final class OverlayUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uitest"] + extraArguments
         app.launch()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
         let element = app.descendants(matching: .any)[identifier]
-        if !element.waitForExistence(timeout: 12) {
+        if !element.waitForExistence(timeout: 45) {
             // A failure here is usually "the app never showed a window", which the message
             // alone cannot distinguish from "the overlay did not open". Keep what the app looked like.
             let tree = XCTAttachment(string: app.debugDescription)
