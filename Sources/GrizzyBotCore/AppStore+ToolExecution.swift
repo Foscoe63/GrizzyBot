@@ -527,6 +527,31 @@ extension AppStore {
                 )
             }
 
+        case let appleTool where AppleApps.isAppleTool(appleTool):
+            var appleArgs: [String: String] = [:]
+            for key in ["action", "title", "due", "list", "notes", "id", "limit", "start", "end", "days",
+                        "location", "calendar", "query", "body"] {
+                let value = s(key)
+                if !value.isEmpty { appleArgs[key] = value }
+            }
+            let action = (appleArgs["action"] ?? AppleApps.defaultAction(for: appleTool)).lowercased()
+            if AppleApps.isWrite(tool: appleTool, action: action) {
+                let key = AppleApps.approvalKey(tool: appleTool, action: action)
+                let detail = [appleArgs["title"], appleArgs["id"], action].compactMap { $0 }.first ?? action
+                if let gated = gatedWrite(tool: key, detail: detail, argumentsJSON: argumentsJSON, bot: bot, approved: approved) {
+                    return gated
+                }
+            }
+            do {
+                let output = try await AppleApps.run(tool: appleTool, args: appleArgs)
+                return AgentToolCallResult(
+                    output: output,
+                    blocks: [.card(lines: [CardLine(k: appleTool.replacingOccurrences(of: "apple_", with: ""), v: action)])]
+                )
+            } catch {
+                return AgentToolCallResult(output: "\(appleTool) failed: \(error.localizedDescription)")
+            }
+
         case "shortcuts_list":
             do {
                 let names = try await ShortcutsRuntime.list()

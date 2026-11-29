@@ -319,6 +319,12 @@ public enum AgentToolCatalog {
         .init(id: "shell", label: "Shell", subtitle: "Run shell commands in the bot home"),
         .init(id: "shortcuts_list", label: "List shortcuts", subtitle: "See the Shortcuts in your library"),
         .init(id: "shortcuts_run", label: "Run shortcut", subtitle: "Run one of your Shortcuts by name"),
+        .init(id: "apple_reminders", label: "Reminders", subtitle: "List, add and complete items in the Reminders app"),
+        .init(id: "apple_calendar", label: "Calendar (Mac)", subtitle: "Read and add events in the Calendar app"),
+        .init(id: "apple_contacts", label: "Contacts", subtitle: "Look up people in the Contacts app"),
+        .init(id: "apple_notes", label: "Notes", subtitle: "Search, read and create notes in the Notes app"),
+        .init(id: "apple_music", label: "Music", subtitle: "See what's playing and control the Music app"),
+        .init(id: "apple_mail", label: "Mail (read-only)", subtitle: "List unread messages in the Mail app"),
         .init(id: "remember", label: "Remember", subtitle: "Store durable memory facts"),
         .init(id: "search_memory", label: "Search memory", subtitle: "Retrieve facts from bot and shared memory"),
         .init(id: "forget", label: "Forget", subtitle: "Remove a durable memory fact"),
@@ -411,7 +417,8 @@ public enum AgentToolCatalog {
     public static var builtinIds: [String] { builtin.map(\.id) }
 
     /// Tools that start switched off for every bot and for new installs: the person turns them on.
-    public static let optInOnlyIds: Set<String> = ["delegate_external"]
+    /// The Mac-app tools read personal data, so each starts off until the person turns it on.
+    public static let optInOnlyIds: Set<String> = Set(["delegate_external"] + AppleApps.toolIds)
 
     /// The tools a new bot starts with. Opt-in tools are left out.
     public static var allIds: [String] { builtinIds.filter { !optInOnlyIds.contains($0) } }

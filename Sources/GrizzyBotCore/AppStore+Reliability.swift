@@ -120,6 +120,19 @@ extension AppStore {
         return nil
     }
 
+    /// Every bot that is waiting on the person, in one list: the menu bar and the companion page both read it.
+    /// Requests that must be answered at the Mac (a secret, a computer takeover) are listed but not answerable here.
+    public func needsYou() -> [CompanionApproval] {
+        bots.compactMap { bot -> CompanionApproval? in
+            guard pendingApprovalMessageId(botId: bot.id) != nil,
+                  let pending = threads[threadKey(for: bot.id)]?.pendingTool else { return nil }
+            return CompanionApproval(
+                botId: bot.id, botName: bot.name, tool: pending.tool, detail: pending.detail,
+                answerableHere: pending.tool != AppStore.secretRequestTool
+            )
+        }
+    }
+
     @discardableResult
     public func answerPendingApproval(botId: String, decision: ApprovalDecision) -> Bool {
         guard let id = pendingApprovalMessageId(botId: botId) else { return false }

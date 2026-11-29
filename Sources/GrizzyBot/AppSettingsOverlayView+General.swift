@@ -80,6 +80,13 @@ extension AppSettingsOverlayView {
         }
 
         settingsCard(
+            title: "Spend limit",
+            subtitle: "Stops runs on hosted models once the estimated cost for the month reaches this amount. Models on this Mac are free and never stopped. 0 means no limit."
+        ) {
+            SpendLimitFields()
+        }
+
+        settingsCard(
             title: "Background",
             subtitle: "Routines run on a timer while GrizzyBot is open. Background routines wake the app through a LaunchAgent (signed Release builds)."
         ) {
@@ -379,5 +386,66 @@ extension AppSettingsOverlayView {
             updateConfig { $0[keyPath: keyPath] = !on }
             sessionNotice = "\(name) could not be \(on ? "turned on" : "turned off"): \(reason)"
         }
+    }
+}
+
+/// Monthly spend limit and the per-million rates it is estimated from.
+private struct SpendLimitFields: View {
+    @Environment(AppStore.self) private var store
+    @State private var limit = ""
+    @State private var input = ""
+    @State private var output = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            row("Monthly limit (USD)", text: $limit)
+            row("Input price per 1M tokens (USD)", text: $input)
+            row("Output price per 1M tokens (USD)", text: $output)
+            Text(statusLine)
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.textMuted)
+        }
+        .onAppear {
+            let cap = store.appConfig.spendCap
+            limit = format(cap.monthlyLimitUSD)
+            input = format(cap.inputUSDPerMillion)
+            output = format(cap.outputUSDPerMillion)
+        }
+    }
+
+    private var statusLine: String {
+        switch SpendCap.status(store.usage, settings: store.appConfig.spendCap) {
+        case .off:
+            return "No limit. Estimated hosted spend this month: \(SpendCap.money(SpendCap.monthToDate(store.usage, settings: store.appConfig.spendCap)))."
+        case .ok(let spent, let cap), .nearing(let spent, let cap):
+            return "\(SpendCap.money(spent)) of \(SpendCap.money(cap)) used this month."
+        case .reached(let spent, let cap):
+            return "Limit reached: \(SpendCap.money(spent)) of \(SpendCap.money(cap)). Hosted runs are stopped."
+        }
+    }
+
+    private func row(_ title: String, text: Binding<String>) -> some View {
+        HStack {
+            Text(title)
+                .font(.system(size: 13))
+                .foregroundStyle(Theme.textSecondary)
+            Spacer()
+            GrizzyField(placeholder: "0", text: text, onCommit: { apply() })
+                .frame(width: 110)
+        }
+    }
+
+    private func format(_ value: Double) -> String {
+        value == value.rounded() ? String(Int(value)) : String(value)
+    }
+
+    private func apply() {
+        var config = store.appConfig
+        config.spendCap = SpendCapSettings(
+            monthlyLimitUSD: Double(limit) ?? 0,
+            inputUSDPerMillion: Double(input) ?? config.spendCap.inputUSDPerMillion,
+            outputUSDPerMillion: Double(output) ?? config.spendCap.outputUSDPerMillion
+        )
+        store.saveAppConfig(config)
     }
 }

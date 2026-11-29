@@ -13,6 +13,34 @@ struct MenuBarView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Divider()
+            let waiting = store.needsYou()
+            if !waiting.isEmpty {
+                Text("Needs you (\(waiting.count))")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.orange)
+                ForEach(waiting, id: \.botId) { item in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(item.botName): \(item.tool)")
+                            .font(.caption.weight(.medium))
+                        Text(item.detail)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                        HStack {
+                            if item.answerableHere {
+                                Button("Allow") { _ = store.answerPendingApproval(botId: item.botId, decision: .allow) }
+                                Button("Deny") { _ = store.answerPendingApproval(botId: item.botId, decision: .deny) }
+                            } else {
+                                Button("Open") {
+                                    MainWindowController.showMainWindow()
+                                    store.selectBot(item.botId)
+                                }
+                            }
+                        }
+                    }
+                }
+                Divider()
+            }
             if store.missedRoutineCount > 0 {
                 Text("\(store.missedRoutineCount) missed routine\(store.missedRoutineCount == 1 ? "" : "s")")
                     .foregroundStyle(.orange)

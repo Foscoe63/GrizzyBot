@@ -53,6 +53,12 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>GrizzyBot lets a bot read and add events in Calendar when you turn the Calendar tool on.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>GrizzyBot lets a bot list, add and complete reminders when you turn the Reminders tool on.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>GrizzyBot lets a bot look up people in Contacts when you turn the Contacts tool on.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>GrizzyBot agents can open URLs and control this Mac when a bot’s computer mode is This Mac.</string>
 	<key>NSBonjourServices</key>

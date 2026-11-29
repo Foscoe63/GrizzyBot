@@ -115,6 +115,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
     public var agentStallTimeoutMs: Int
     /// Scrub / block PII before cloud model sends.
     public var privacyFilter: PrivacyFilterSettings
+    /// Monthly limit on estimated hosted-model spend. Off by default.
+    public var spendCap: SpendCapSettings
     /// Lean memory injection gate.
     public var memoryRelevanceMode: MemoryRelevanceGateMode
     /// What a message sent mid-run does: steer the run, or wait for it.
@@ -173,6 +175,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         activeThemePresetId: String? = "grizzy-default",
         agentStallTimeoutMs: Int = 60_000,
         privacyFilter: PrivacyFilterSettings = .default,
+        spendCap: SpendCapSettings = .default,
         memoryRelevanceMode: MemoryRelevanceGateMode = .heuristic,
         queueMode: QueueMode = .steer,
         webhooksEnabled: Bool = false,
@@ -225,6 +228,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         self.activeThemePresetId = activeThemePresetId
         self.agentStallTimeoutMs = agentStallTimeoutMs
         self.privacyFilter = privacyFilter
+        self.spendCap = spendCap
         self.memoryRelevanceMode = memoryRelevanceMode
         self.queueMode = queueMode
         self.webhooksEnabled = webhooksEnabled
@@ -239,6 +243,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         case googleClientId, googleClientSecret, boxToken
         case ttsKey, sentryDSN, braveSearchKey, ttsVoice, defaultComputerMode, defaultEnabledTools, seenToolIds, impliedToolsGranted, launchAtLogin, showMenuBar, menuBarOnly, backgroundRoutines, keepAwake
         case themeAppearanceMode, activeThemePresetId, agentStallTimeoutMs
+        case spendCap
         case privacyFilter, memoryRelevanceMode, queueMode, webhooksEnabled, webhookPort, telegram, localGateway, enableFolderWatchers, botCategories
         case controlPlaneEnabled, controlPlanePort, otlpEndpoint, teamLibraryURL, routerTimeoutSeconds, botColoredChats
         case companionEnabled, companionPort, companionAllowNetwork, routerModel
@@ -271,6 +276,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         activeThemePresetId = try c.decodeIfPresent(String.self, forKey: .activeThemePresetId) ?? "grizzy-default"
         agentStallTimeoutMs = try c.decodeIfPresent(Int.self, forKey: .agentStallTimeoutMs) ?? 60_000
         privacyFilter = try c.decodeIfPresent(PrivacyFilterSettings.self, forKey: .privacyFilter) ?? .default
+        spendCap = try c.decodeIfPresent(SpendCapSettings.self, forKey: .spendCap) ?? .default
         memoryRelevanceMode = try c.decodeIfPresent(MemoryRelevanceGateMode.self, forKey: .memoryRelevanceMode) ?? .heuristic
         queueMode = try c.decodeIfPresent(QueueMode.self, forKey: .queueMode) ?? .steer
         botCategories = try c.decodeIfPresent([String].self, forKey: .botCategories) ?? ["Coding"]
@@ -317,6 +323,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         try c.encodeIfPresent(activeThemePresetId, forKey: .activeThemePresetId)
         try c.encode(agentStallTimeoutMs, forKey: .agentStallTimeoutMs)
         try c.encode(privacyFilter, forKey: .privacyFilter)
+        try c.encode(spendCap, forKey: .spendCap)
         try c.encode(memoryRelevanceMode, forKey: .memoryRelevanceMode)
         try c.encode(queueMode, forKey: .queueMode)
         try c.encode(botCategories, forKey: .botCategories)

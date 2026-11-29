@@ -93,14 +93,7 @@ struct StoreCompanionBackend: CompanionBackend {
     func setModel(bot: String, provider: String, model: String) async -> String { await control.setModel(bot: bot, provider: provider, model: model) }
 
     func pendingApprovals() async -> [CompanionApproval] {
-        await MainActor.run {
-            store.bots.compactMap { bot -> CompanionApproval? in
-                guard store.pendingApprovalMessageId(botId: bot.id) != nil,
-                      let pending = store.threads[store.threadKey(for: bot.id)]?.pendingTool else { return nil }
-                let here = pending.tool != AppStore.secretRequestTool
-                return CompanionApproval(botId: bot.id, botName: bot.name, tool: pending.tool, detail: pending.detail, answerableHere: here)
-            }
-        }
+        await MainActor.run { store.needsYou() }
     }
 
     func answerApproval(bot: String, allow: Bool) async -> String {
