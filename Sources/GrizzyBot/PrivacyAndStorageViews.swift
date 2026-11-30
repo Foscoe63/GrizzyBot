@@ -239,7 +239,7 @@ private struct WorkflowRow: View {
             Text("\(flow.nodes.count) steps" + (flow.summary.isEmpty ? "" : " · " + flow.summary))
                 .font(.system(size: 11.5)).foregroundStyle(Theme.textMuted)
             ForEach(flow.inputs.keys.sorted(), id: \.self) { key in
-                GrizzyField(label: key, placeholder: flow.inputs[key] ?? "", text: Binding(
+                GrizzyField(label: flow.describeInput(key), placeholder: flow.inputs[key] ?? "", text: Binding(
                     get: { values[key] ?? flow.defaults[key] ?? "" },
                     set: { values[key] = $0 }
                 ))

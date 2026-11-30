@@ -123,7 +123,7 @@ extension AppStore {
         let wanted = (args.stringValue("id") ?? args.stringValue("name") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if wanted.isEmpty || (args.stringValue("action") ?? "") == "list" {
             guard !all.isEmpty else { return AgentToolCallResult(output: "No workflows saved. They live as JSON files in the workflows folder of your GrizzyBot folder.") }
-            return AgentToolCallResult(output: all.map { "- \($0.id): \($0.name) — needs \($0.inputs.keys.sorted().joined(separator: ", ").isEmpty ? "no input" : $0.inputs.keys.sorted().joined(separator: ", "))" }.joined(separator: "\n"))
+            return AgentToolCallResult(output: all.map { "- \($0.id): \($0.name) — needs \($0.inputs.isEmpty ? "no input" : $0.inputs.keys.sorted().map($0.describeInput).joined(separator: ", "))" }.joined(separator: "\n"))
         }
         guard let def = all.first(where: { $0.id.caseInsensitiveCompare(wanted) == .orderedSame || $0.name.caseInsensitiveCompare(wanted) == .orderedSame }) else {
             return AgentToolCallResult(output: "No workflow named “\(wanted)”. Use action=list.")

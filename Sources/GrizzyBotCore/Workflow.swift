@@ -83,6 +83,83 @@ public struct WorkflowEdge: Codable, Sendable, Equatable {
     }
 }
 
+/// What a workflow input must be. Inputs were all free text, so a typo (`"ten"` for a count,
+/// `"Prod"` for an environment) reached the first step and failed there, or worse, ran.
+public struct WorkflowInputType: Codable, Sendable, Equatable {
+    public enum Kind: String, Codable, Sendable { case string, number, integer, boolean, choice, url }
+    public var kind: Kind
+    /// choice: the allowed values.
+    public var options: [String]
+    /// number and integer: inclusive bounds.
+    public var minimum: Double?
+    public var maximum: Double?
+
+    public init(_ kind: Kind, options: [String] = [], minimum: Double? = nil, maximum: Double? = nil) {
+        self.kind = kind; self.options = options; self.minimum = minimum; self.maximum = maximum
+    }
+
+    public static let string = WorkflowInputType(.string)
+
+    /// A few words for a form field or a tool listing.
+    public var hint: String {
+        switch kind {
+        case .string: return "text"
+        case .number, .integer:
+            let base = kind == .integer ? "whole number" : "number"
+            switch (minimum, maximum) {
+            case let (lo?, hi?): return "\(base) \(Self.format(lo))–\(Self.format(hi))"
+            case let (lo?, nil): return "\(base) ≥ \(Self.format(lo))"
+            case let (nil, hi?): return "\(base) ≤ \(Self.format(hi))"
+            default: return base
+            }
+        case .boolean: return "true or false"
+        case .choice: return "one of " + options.joined(separator: ", ")
+        case .url: return "http(s) URL"
+        }
+    }
+
+    static func format(_ n: Double) -> String { n == n.rounded() && abs(n) < 1e15 ? String(Int(n)) : String(n) }
+}
+
+public enum WorkflowInputs {
+    /// Checks every typed input and rewrites it to its canonical text (a boolean becomes `true` or
+    /// `false`, a choice becomes the option as written). Returns one message per bad field; an empty
+    /// list means `values` is ready to run. Untyped inputs stay free text.
+    public static func normalize(_ values: inout [String: String], types: [String: WorkflowInputType]) -> [String] {
+        var problems: [String] = []
+        for name in types.keys.sorted() {
+            guard let type = types[name], let raw = values[name] else { continue }
+            let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            func bad(_ why: String) { problems.append("\(name) must be \(type.hint) (\(why))") }
+            switch type.kind {
+            case .string:
+                break
+            case .number, .integer:
+                let number: Double?
+                if type.kind == .integer { number = Int(text).map(Double.init) } else { number = Double(text).flatMap { $0.isFinite ? $0 : nil } }
+                guard let number else { bad("got \"\(text.prefix(40))\""); continue }
+                if let lo = type.minimum, number < lo { bad("\(WorkflowInputType.format(number)) is too small"); continue }
+                if let hi = type.maximum, number > hi { bad("\(WorkflowInputType.format(number)) is too large"); continue }
+                values[name] = type.kind == .integer ? String(Int(number)) : text
+            case .boolean:
+                switch text.lowercased() {
+                case "true", "yes", "y", "1", "on": values[name] = "true"
+                case "false", "no", "n", "0", "off": values[name] = "false"
+                default: bad("got \"\(text.prefix(40))\"")
+                }
+            case .choice:
+                if let match = type.options.first(where: { $0.lowercased() == text.lowercased() }) { values[name] = match }
+                else { bad("got \"\(text.prefix(40))\"") }
+            case .url:
+                if let url = URL(string: text), ["http", "https"].contains(url.scheme?.lowercased() ?? ""), url.host?.isEmpty == false {
+                    values[name] = text
+                } else { bad("got \"\(text.prefix(40))\"") }
+            }
+        }
+        return problems
+    }
+}
+
 public struct WorkflowRequirements: Codable, Sendable, Equatable {
     public var tools: [String]
     public var secrets: [String]
@@ -96,6 +173,8 @@ public struct WorkflowDefinition: Codable, Sendable, Equatable, Identifiable {
     /// Input field name → what it is. Every field is required unless it has a default in `defaults`.
     public var inputs: [String: String]
     public var defaults: [String: String]
+    /// Input field name → its type. A field not listed is free text.
+    public var inputTypes: [String: WorkflowInputType]?
     public var nodes: [WorkflowNode]
     public var edges: [WorkflowEdge]
     /// How the result is assembled from the steps: name → binding template.
@@ -104,10 +183,18 @@ public struct WorkflowDefinition: Codable, Sendable, Equatable, Identifiable {
 
     public init(
         id: String, name: String, summary: String = "", inputs: [String: String] = [:], defaults: [String: String] = [:],
-        nodes: [WorkflowNode], edges: [WorkflowEdge] = [], output: [String: String] = [:], requires: WorkflowRequirements = .init()
+        inputTypes: [String: WorkflowInputType]? = nil, nodes: [WorkflowNode], edges: [WorkflowEdge] = [], output: [String: String] = [:], requires: WorkflowRequirements = .init()
     ) {
-        self.id = id; self.name = name; self.summary = summary; self.inputs = inputs; self.defaults = defaults
+        self.id = id; self.name = name; self.summary = summary; self.inputs = inputs; self.defaults = defaults; self.inputTypes = inputTypes
         self.nodes = nodes; self.edges = edges; self.output = output; self.requires = requires
+    }
+}
+
+public extension WorkflowDefinition {
+    /// An input's name with its type when it has one: `count (whole number 1–10)`.
+    func describeInput(_ name: String) -> String {
+        guard let type = inputTypes?[name], type.kind != .string else { return name }
+        return "\(name) (\(type.hint))"
     }
 }
 
@@ -128,6 +215,11 @@ public enum WorkflowValidator {
 
     /// The nodes in an order where every step comes after the steps feeding it.
     public static func order(_ def: WorkflowDefinition) throws -> [WorkflowNode] {
+        for (name, type) in def.inputTypes ?? [:] {
+            guard def.inputs[name] != nil else { throw WorkflowError.invalid("\(name) is typed but is not an input") }
+            if type.kind == .choice && type.options.isEmpty { throw WorkflowError.invalid("\(name) is a choice with no options") }
+            if let lo = type.minimum, let hi = type.maximum, lo > hi { throw WorkflowError.invalid("\(name) has a minimum above its maximum") }
+        }
         guard !def.nodes.isEmpty else { throw WorkflowError.invalid("it has no steps") }
         guard def.nodes.count <= maxNodes else { throw WorkflowError.invalid("it has more than \(maxNodes) steps") }
         let ids = def.nodes.map(\.id)
@@ -264,6 +356,8 @@ public enum WorkflowRunner {
         for (k, v) in input { values[k] = v }
         let missing = def.inputs.keys.filter { (values[$0] ?? "").isEmpty }.sorted()
         if !missing.isEmpty { record.error = WorkflowError.missingInput(missing).localizedDescription; return record }
+        let problems = WorkflowInputs.normalize(&values, types: def.inputTypes ?? [:])
+        if !problems.isEmpty { record.error = "This workflow was given input it cannot use: " + problems.joined(separator: "; ") + "."; return record }
 
         var outputs: [String: JSONValue] = [:]
         var finished: [String: WorkflowStepRecord.Status] = [:]
