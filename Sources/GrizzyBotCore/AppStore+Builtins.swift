@@ -24,10 +24,23 @@ extension AppStore {
                 return "Turn on the **Meeting notes** tool in this bot's tool list (its settings) first."
             }
             if text.isEmpty {
-                return "Usage: `/meeting <transcript text>` or `/meeting <path to a .vtt, .srt or .txt transcript>`. I write the summary, decisions and action items. I can't join a call myself."
+                return "Usage: `/meeting <transcript text>`, `/meeting <path to a .vtt, .srt or .txt transcript>`, or `/meeting join <Meet, Teams, Zoom or Jitsi link>` to listen to a call on this Mac and `/meeting stop` to end it. I write the summary, decisions and action items. I can't sit in a call as a participant."
             }
-            if text.count < 400, let link = MeetingLink.detect(in: text) { return link.explanation }
-            return nil
+            switch LiveMeetingCommand.parse(text) {
+            case .join(let link):
+                guard let handler = liveMeetings else { return "Listening to a call needs the GrizzyBot app. \(link.explanation)" }
+                return handler.join(link, botId: botId)
+            case .joinNeedsLink:
+                return "Usage: `/meeting join <Google Meet, Teams, Zoom or Jitsi link>`."
+            case .stop:
+                guard let handler = liveMeetings else { return "No call is being listened to." }
+                return handler.stop(botId: botId)
+            case .status:
+                return liveMeetings?.status() ?? "No call is being listened to."
+            case .notes(let notes):
+                if notes.count < 400, let link = MeetingLink.detect(in: notes) { return link.explanation }
+                return nil
+            }
         case .plan:
             let task = argument.trimmingCharacters(in: .whitespacesAndNewlines)
             return task.isEmpty ? "Usage: `/plan <task>` — I'll write a plan without carrying it out." : nil
@@ -238,4 +251,28 @@ extension AppStore {
 extension AppStore {
     /// The account folder, for tests that seed files the app would normally find on disk.
     public var userRootForTesting: URL { userPersistence.root }
+}
+
+
+extension AppStore {
+    /// A call that was listened to has ended: keep its transcript in the bot's home and send it through
+    /// the same path as a pasted one, so the notes come from the same tool.
+    public func finishLiveMeeting(botId: String, transcript: LiveTranscript, provider: MeetingProvider) {
+        let text = transcript.rendered()
+        guard !text.isEmpty else {
+            postGoalNote(botId: botId, threadKey: botId, text: "The \(provider.label) call ended before anything was transcribed.")
+            return
+        }
+        let stamp = Int(Date().timeIntervalSince1970)
+        let path = "meetings/live-\(provider.rawValue)-\(stamp).txt"
+        writeBotFile(botId: botId, path: path, content: text)
+        send(botId: botId, text: "/meeting \(path)")
+    }
+}
+
+extension AppStore {
+    /// A line from the bot while a call is being listened to (a permission it needs, a failure).
+    public func postLiveMeetingNote(botId: String, _ text: String) {
+        postGoalNote(botId: botId, threadKey: botId, text: text)
+    }
 }

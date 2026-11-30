@@ -269,6 +269,7 @@ struct GrizzyBotApp: App {
     @MainActor
     private func configureMainWindow() {
         UITestLaunch.apply(store)
+        store.liveMeetings = LiveMeetingController(store: store)
         CrashReporting.install(dsn: store.appConfig.sentryDSN)
         FinishNotifier.requestAccess()
         let responder = NotificationResponder(store: store)
