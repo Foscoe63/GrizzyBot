@@ -2,7 +2,7 @@
 
 User-visible changes, newest first. The current version lives in `project.yml`.
 
-## Unreleased
+## 0.20.0 — Mac apps, listening to calls, typed workflows
 
 - **Listen to a call: `/meeting join <link>`.** After a consent prompt, GrizzyBot opens the Meet, Teams, Zoom or Jitsi link on this Mac and transcribes your microphone and the call's audio (speech is recognised on the Mac where macOS allows). `/meeting status` shows progress, `/meeting stop` (or 3 hours) ends it and turns the transcript into meeting notes. It does not join as a participant, and the call's audio needs Screen & System Audio Recording access; without it only your microphone is heard.
 - **Typed workflow inputs.** A workflow can declare inputs as text, number, integer, yes/no, choice or URL, with limits and hints. Input that does not fit is refused before any step runs. Existing workflows are unchanged.
