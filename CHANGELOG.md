@@ -4,6 +4,8 @@ User-visible changes, newest first. The current version lives in `project.yml`.
 
 ## Unreleased
 
+- **Listen to a call: `/meeting join <link>`.** After a consent prompt, GrizzyBot opens the Meet, Teams, Zoom or Jitsi link on this Mac and transcribes your microphone and the call's audio (speech is recognised on the Mac where macOS allows). `/meeting status` shows progress, `/meeting stop` (or 3 hours) ends it and turns the transcript into meeting notes. It does not join as a participant, and the call's audio needs Screen & System Audio Recording access; without it only your microphone is heard.
+- **Typed workflow inputs.** A workflow can declare inputs as text, number, integer, yes/no, choice or URL, with limits and hints. Input that does not fit is refused before any step runs. Existing workflows are unchanged.
 - **Bots can use your Mac's own apps.** New opt-in tools for Reminders, Calendar, Contacts, Notes, Music and read-only Mail. Each starts switched off in Settings → Tools; changes (adding a reminder or event, creating a note, controlling Music) ask for approval, and note and mail text is fenced as outside content. macOS asks for each permission the first time a tool is used.
 - **Monthly spend limit.** Settings → General → Spend limit stops runs on hosted models once the estimated month's cost reaches your limit. You enter the per-million-token prices, models on this Mac never count, and 0 turns it off.
 - **Needs you, in the menu bar.** Every bot waiting on an approval is listed in the menu bar with Allow and Deny, so you can answer without opening the window.
