@@ -118,3 +118,113 @@ struct WorkflowTests {
         #expect(WorkflowLibrary.load(root: root) == [def])
     }
 }
+
+@Suite("Typed workflow inputs")
+struct TypedWorkflowInputTests {
+    private func flow(_ types: [String: WorkflowInputType], inputs: [String: String]? = nil, defaults: [String: String] = [:]) -> WorkflowDefinition {
+        WorkflowDefinition(
+            id: "t", name: "t",
+            inputs: inputs ?? Dictionary(uniqueKeysWithValues: types.keys.map { ($0, "x") }),
+            defaults: defaults, inputTypes: types,
+            nodes: [WorkflowNode(id: "a", kind: .tool, tool: "x", args: ["v": "{{input.n}}"])]
+        )
+    }
+
+    private func normalized(_ value: String, _ type: WorkflowInputType) -> (String, [String]) {
+        var values = ["n": value]
+        let problems = WorkflowInputs.normalize(&values, types: ["n": type])
+        return (values["n"] ?? "", problems)
+    }
+
+    @Test("numbers and whole numbers are checked, with bounds")
+    func numbers() {
+        #expect(normalized(" 7 ", WorkflowInputType(.integer, minimum: 1, maximum: 10)) == ("7", []))
+        #expect(normalized("2.5", WorkflowInputType(.number)) == ("2.5", []))
+        #expect(normalized("ten", WorkflowInputType(.integer)).1.count == 1)
+        #expect(normalized("2.5", WorkflowInputType(.integer)).1.count == 1, "a whole number is not a decimal")
+        #expect(normalized("0", WorkflowInputType(.integer, minimum: 1)).1.count == 1)
+        #expect(normalized("11", WorkflowInputType(.integer, maximum: 10)).1.count == 1)
+        #expect(normalized("nan", WorkflowInputType(.number)).1.count == 1)
+        #expect(normalized("inf", WorkflowInputType(.number)).1.count == 1)
+    }
+
+    @Test("booleans accept the usual words and become true or false")
+    func booleans() {
+        for yes in ["true", "Yes", "Y", "1", "ON"] { #expect(normalized(yes, WorkflowInputType(.boolean)) == ("true", [])) }
+        for no in ["false", "No", "n", "0", "off"] { #expect(normalized(no, WorkflowInputType(.boolean)) == ("false", [])) }
+        #expect(normalized("maybe", WorkflowInputType(.boolean)).1.count == 1)
+    }
+
+    @Test("a choice matches without regard to case and is rewritten to the option as written")
+    func choices() {
+        let type = WorkflowInputType(.choice, options: ["staging", "Production"])
+        #expect(normalized("PRODUCTION", type) == ("Production", []))
+        #expect(normalized("prod", type).1.count == 1)
+    }
+
+    @Test("a url must be http or https with a host")
+    func urls() {
+        #expect(normalized("https://example.com/x", WorkflowInputType(.url)).1.isEmpty)
+        for bad in ["file:///etc/passwd", "javascript:alert(1)", "example.com", "http://", "ftp://x.com"] {
+            #expect(normalized(bad, WorkflowInputType(.url)).1.count == 1, "\(bad)")
+        }
+    }
+
+    @Test("free text and untyped inputs are left alone")
+    func freeText() {
+        var values = ["a": "  anything  ", "b": "x"]
+        #expect(WorkflowInputs.normalize(&values, types: ["a": .string]).isEmpty)
+        #expect(values["a"] == "  anything  ")
+        #expect(WorkflowInputs.normalize(&values, types: [:]).isEmpty)
+    }
+
+    @Test("a run with a bad input stops before any step runs and says which field")
+    func runRefusesBadInput() async {
+        let exec = CountingExecutor()
+        let record = await WorkflowRunner.run(flow(["n": WorkflowInputType(.integer, minimum: 1, maximum: 5)]), input: ["n": "9"], executor: exec)
+        #expect(!record.succeeded)
+        #expect(record.steps.isEmpty)
+        #expect(record.error?.contains("n must be whole number 1–5") == true)
+        #expect(exec.count == 0)
+    }
+
+    @Test("a good input runs, and the step sees the canonical text")
+    func runUsesCanonicalText() async {
+        let exec = CountingExecutor()
+        let def = flow(["n": WorkflowInputType(.boolean)])
+        let record = await WorkflowRunner.run(def, input: ["n": "Yes"], executor: exec)
+        #expect(record.succeeded)
+        #expect(exec.lastArgs["v"] == "true")
+    }
+
+    @Test("a typed field that is not an input, an empty choice and inverted bounds are refused")
+    func definitionChecks() {
+        #expect(throws: WorkflowError.self) { try WorkflowValidator.order(flow(["n": .string], inputs: ["other": "x"])) }
+        #expect(throws: WorkflowError.self) { try WorkflowValidator.order(flow(["n": WorkflowInputType(.choice)])) }
+        #expect(throws: WorkflowError.self) { try WorkflowValidator.order(flow(["n": WorkflowInputType(.integer, minimum: 5, maximum: 1)])) }
+        #expect(throws: Never.self) { _ = try WorkflowValidator.order(flow(["n": WorkflowInputType(.integer, minimum: 1, maximum: 5)])) }
+    }
+
+    @Test("a workflow file written before types existed still decodes, and types survive a round trip")
+    func compatibility() throws {
+        let old = #"{"id":"w","name":"w","summary":"","inputs":{"q":"query"},"defaults":{},"nodes":[],"edges":[],"output":{},"requires":{"tools":[],"secrets":[]}}"#
+        let decoded = try JSONDecoder().decode(WorkflowDefinition.self, from: Data(old.utf8))
+        #expect(decoded.inputTypes == nil)
+        let typed = flow(["n": WorkflowInputType(.choice, options: ["a", "b"])])
+        let again = try JSONDecoder().decode(WorkflowDefinition.self, from: JSONEncoder().encode(typed))
+        #expect(again.inputTypes?["n"]?.options == ["a", "b"])
+        #expect(typed.describeInput("n") == "n (one of a, b)")
+    }
+}
+
+private final class CountingExecutor: WorkflowNodeExecutor, @unchecked Sendable {
+    private let lock = NSLock()
+    private var calls = 0
+    private var args: [String: String] = [:]
+    var count: Int { lock.lock(); defer { lock.unlock() }; return calls }
+    var lastArgs: [String: String] { lock.lock(); defer { lock.unlock() }; return args }
+    func execute(_ node: WorkflowNode, args: [String: String], prompt: String?) async throws -> JSONValue {
+        lock.withLock { calls += 1; self.args = args }
+        return .string("ok")
+    }
+}
