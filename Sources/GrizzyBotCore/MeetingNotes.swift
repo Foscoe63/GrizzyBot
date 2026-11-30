@@ -1,8 +1,9 @@
 import Foundation
 
-/// Meeting links GrizzyBot recognises. It does not join meetings: that needs a computer of its own that
-/// can sit in a call, and this app has only the person's Mac. What it does is turn a transcript — pasted,
-/// or the `.vtt` / `.srt` file Meet, Teams, Zoom and Jitsi can export — into notes.
+/// Meeting links GrizzyBot recognises. It does not join as a participant: that needs a computer of its own
+/// that can sit in a call, and this app has only the person's Mac. It can open the call on this Mac and listen
+/// (see `LiveMeeting`), or turn a transcript — pasted, or the `.vtt` / `.srt` file Meet, Teams, Zoom and
+/// Jitsi can export — into notes.
 public enum MeetingProvider: String, Sendable, Equatable, CaseIterable {
     case googleMeet, teams, jitsi, zoom
 
@@ -19,6 +20,8 @@ public enum MeetingProvider: String, Sendable, Equatable, CaseIterable {
 public struct MeetingLink: Sendable, Equatable {
     public var provider: MeetingProvider
     public var url: String
+
+    public init(provider: MeetingProvider, url: String) { self.provider = provider; self.url = url }
 
     private static let patterns: [(MeetingProvider, String)] = [
         (.googleMeet, #"https?://meet\.google\.com/[a-z]{3}-[a-z]{4}-[a-z]{3}\b[^\s]*"#),
@@ -40,8 +43,9 @@ public struct MeetingLink: Sendable, Equatable {
 
     /// What to tell the person when all they gave was a link.
     public var explanation: String {
-        "That is a \(provider.label) link. GrizzyBot can't join a meeting itself — it has no computer of its own to sit in the call. "
-            + "During or after the meeting, use \(provider.label)'s transcript (or paste your own notes), then send it here with `/meeting` or give the file path, and I'll write the summary, decisions and action items."
+        "That is a \(provider.label) link. GrizzyBot can't sit in the call as a participant, but it can open it on this Mac and listen: "
+            + "`/meeting join \(url)` asks you to confirm, opens the call, transcribes what this Mac plays and records, and writes the notes when you send `/meeting stop`. "
+            + "Or send \(provider.label)'s own transcript (or your notes) with `/meeting`, as text or a file path."
     }
 }
 

@@ -282,6 +282,8 @@ public final class AppStore {
     /// Jobs handed to a bot that was busy, by receiving bot, in the order they arrived. Not saved: they wait in memory.
     /// Goal checks and the turn they are about to start, by bot; and the bot whose turn the loop is sending right now.
     @ObservationIgnored var goalContinuations: [String: Task<Void, Never>] = [:]
+    /// Set by the app: opens a call and listens to it. Nil in tests and headless runs.
+    @ObservationIgnored public var liveMeetings: (any LiveMeetingHandling)?
     @ObservationIgnored var goalSending: String?
     /// Where a hand-over of the screen stands, by bot, until the next run reads it. Not saved.
     @ObservationIgnored var takeoverProgress: [String: TakeoverProgress] = [:]
