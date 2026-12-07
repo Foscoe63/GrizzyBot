@@ -57,13 +57,8 @@ final class ThemeManager {
             return
         }
         activePresetId = preset.id
-        if preset.id == ThemePresets.dark.id {
-            appearanceMode = .dark
-        } else if preset.id == ThemePresets.light.id {
-            appearanceMode = .light
-        } else if preset.id == ThemePresets.grizzy.id {
-            appearanceMode = .dark
-        }
+        // Leaving "system" mode matters: refreshPalette would otherwise replace the preset on relaunch.
+        appearanceMode = preset.isDark ? .dark : .light
         palette = GrizzyThemePalette.fromOsaurus(preset.colors, isDark: preset.isDark)
         ThemeBridge.palette = palette
     }
