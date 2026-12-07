@@ -402,8 +402,111 @@ enum ThemePresets {
         )
     )
 
+    static let gruvbox = ThemePreset(
+        id: "gruvbox-dark",
+        name: "Gruvbox",
+        author: "Radiant",
+        isDark: true,
+        colors: OsaurusThemeColors(
+            primaryText: "#eeeceb",
+            secondaryText: "#95918f",
+            tertiaryText: "#656360",
+            primaryBackground: "#19120d",
+            secondaryBackground: "#201811",
+            tertiaryBackground: "#291f18",
+            sidebarBackground: "#201811",
+            sidebarSelectedBackground: "#312011",
+            accentColor: "#df8f48",
+            accentColorLight: "#f99f4f",
+            primaryBorder: "#2e2723",
+            secondaryBorder: "#3e3834",
+            focusBorder: "#df8f48",
+            successColor: "#5bbd74",
+            warningColor: "#ff9f0a",
+            errorColor: "#ed5350",
+            infoColor: "#df8f48",
+            cardBackground: "#291f18",
+            cardBorder: "#2e2723",
+            buttonBackground: "#291f18",
+            buttonBorder: "#3e3834",
+            inputBackground: "#110b06",
+            inputBorder: "#3e3834",
+            codeBlockBackground: "#110b06",
+            placeholderText: "#656360"
+        )
+    )
+
+    static let gruvboxMedium = ThemePreset(
+        id: "gruvbox-medium",
+        name: "Gruvbox Medium",
+        author: "Radiant",
+        isDark: true,
+        colors: OsaurusThemeColors(
+            primaryText: "#f3f1f0",
+            secondaryText: "#a7a4a1",
+            tertiaryText: "#777472",
+            primaryBackground: "#362b23",
+            secondaryBackground: "#3d3128",
+            tertiaryBackground: "#483a2f",
+            sidebarBackground: "#3d3128",
+            sidebarSelectedBackground: "#523e2d",
+            accentColor: "#e6964f",
+            accentColorLight: "#ffa656",
+            primaryBorder: "#4a4039",
+            secondaryBorder: "#5a514b",
+            focusBorder: "#e6964f",
+            successColor: "#62c37a",
+            warningColor: "#ff9f0a",
+            errorColor: "#f75d59",
+            infoColor: "#e6964f",
+            cardBackground: "#483a2f",
+            cardBorder: "#4a4039",
+            buttonBackground: "#483a2f",
+            buttonBorder: "#5a514b",
+            inputBackground: "#2d231b",
+            inputBorder: "#5a514b",
+            codeBlockBackground: "#2d231b",
+            placeholderText: "#777472"
+        )
+    )
+
+    static let gruvboxLight = ThemePreset(
+        id: "gruvbox-light",
+        name: "Gruvbox Light",
+        author: "Radiant",
+        isDark: false,
+        colors: OsaurusThemeColors(
+            primaryText: "#25211e",
+            secondaryText: "#68625e",
+            tertiaryText: "#8d8884",
+            primaryBackground: "#fefbf9",
+            secondaryBackground: "#faf5f1",
+            tertiaryBackground: "#f2ebe6",
+            sidebarBackground: "#faf5f1",
+            sidebarSelectedBackground: "#f9e3d3",
+            accentColor: "#9d5300",
+            accentColorLight: "#8b3a00",
+            primaryBorder: "#e5e2e0",
+            secondaryBorder: "#d0cecc",
+            focusBorder: "#9d5300",
+            successColor: "#298646",
+            warningColor: "#b26a00",
+            errorColor: "#cc272e",
+            infoColor: "#9d5300",
+            cardBackground: "#ffffff",
+            cardBorder: "#e5e2e0",
+            buttonBackground: "#faf5f1",
+            buttonBorder: "#d0cecc",
+            inputBackground: "#ffffff",
+            inputBorder: "#d0cecc",
+            codeBlockBackground: "#faf5f1",
+            placeholderText: "#8d8884"
+        )
+    )
+
     static let builtIn: [ThemePreset] = [
-        system, dark, light, osaurusDark, osaurusLight, neon, nord, paper, terminal, noirGold, noirGoldLight, grizzy,
+        system, dark, light, osaurusDark, osaurusLight, neon, nord, paper, terminal, noirGold, noirGoldLight,
+        gruvbox, gruvboxMedium, gruvboxLight, grizzy,
     ]
 
     static func preset(id: String?) -> ThemePreset? {
