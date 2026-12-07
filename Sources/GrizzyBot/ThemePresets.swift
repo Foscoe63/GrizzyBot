@@ -334,8 +334,76 @@ enum ThemePresets {
         )
     )
 
+    static let noirGold = ThemePreset(
+        id: "noir-gold-dark",
+        name: "Noir Gold",
+        author: "Reasonix Contributors",
+        isDark: true,
+        colors: OsaurusThemeColors(
+            primaryText: "#F8F1DF",
+            secondaryText: "#D6CBAE",
+            tertiaryText: "#968C6E",
+            primaryBackground: "#0D0B09",
+            secondaryBackground: "#15120E",
+            tertiaryBackground: "#1D1913",
+            sidebarBackground: "#15120E",
+            sidebarSelectedBackground: "#1D1913",
+            accentColor: "#D9B45B",
+            accentColorLight: "#D9B45B",
+            primaryBorder: "#463B27",
+            secondaryBorder: "#2A2418",
+            focusBorder: "#D9B45B",
+            successColor: "#30d158",
+            warningColor: "#ff9f0a",
+            errorColor: "#ff453a",
+            infoColor: "#D9B45B",
+            cardBackground: "#171410",
+            cardBorder: "#463B27",
+            buttonBackground: "#1D1913",
+            buttonBorder: "#463B27",
+            inputBackground: "#171410",
+            inputBorder: "#463B27",
+            codeBlockBackground: "#110E0C",
+            placeholderText: "#968C6E"
+        )
+    )
+
+    static let noirGoldLight = ThemePreset(
+        id: "noir-gold-light",
+        name: "Noir Gold Light",
+        author: "Reasonix Contributors",
+        isDark: false,
+        colors: OsaurusThemeColors(
+            primaryText: "#2A241B",
+            secondaryText: "#5C5340",
+            tertiaryText: "#766B52",
+            primaryBackground: "#FCF8EE",
+            secondaryBackground: "#F6F0DF",
+            tertiaryBackground: "#FEFBF4",
+            sidebarBackground: "#F6F0DF",
+            sidebarSelectedBackground: "#EFE8D2",
+            accentColor: "#7A5A16",
+            accentColorLight: "#7A5A16",
+            primaryBorder: "#CCBE94",
+            secondaryBorder: "#EFE8D2",
+            focusBorder: "#7A5A16",
+            successColor: "#248a3d",
+            warningColor: "#b26a00",
+            errorColor: "#d70015",
+            infoColor: "#7A5A16",
+            cardBackground: "#FEFBF4",
+            cardBorder: "#CCBE94",
+            buttonBackground: "#FEFBF4",
+            buttonBorder: "#CCBE94",
+            inputBackground: "#FEFBF4",
+            inputBorder: "#CCBE94",
+            codeBlockBackground: "#F9F4E6",
+            placeholderText: "#766B52"
+        )
+    )
+
     static let builtIn: [ThemePreset] = [
-        system, dark, light, osaurusDark, osaurusLight, neon, nord, paper, terminal, grizzy,
+        system, dark, light, osaurusDark, osaurusLight, neon, nord, paper, terminal, noirGold, noirGoldLight, grizzy,
     ]
 
     static func preset(id: String?) -> ThemePreset? {
