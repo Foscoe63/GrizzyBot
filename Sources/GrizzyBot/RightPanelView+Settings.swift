@@ -16,6 +16,8 @@ extension RightPanelView {
                 avatarControls(bot)
                     .padding(.top, 12)
 
+                settingsHeader("Basics", "basics")
+                if isSettingsOpen("basics") {
                 GrizzyField(label: "Name", placeholder: "Name", text: $settingsName)
                     .padding(.top, 24)
                 GrizzyField(label: "Title", placeholder: "Title", text: $settingsTitle)
@@ -46,7 +48,10 @@ extension RightPanelView {
                     .font(.system(size: 12.5))
                     .foregroundStyle(Theme.textMuted)
                     .padding(.top, 6)
+                }
 
+                settingsHeader("Folders", "folders")
+                if isSettingsOpen("folders") {
                 Text("Granted folders")
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
@@ -78,6 +83,10 @@ extension RightPanelView {
                 if store.isPrivateDesktop(botId: bot.id), !bot.grantedFolderIds.isEmpty {
                     desktopFoldersSection(bot)
                 }
+                }
+
+                settingsHeader("Memory", "memory")
+                if isSettingsOpen("memory") {
                 GrizzyField(
                     label: "Memory",
                     placeholder: "Facts this bot should keep. Standing rules go under ## Pin.",
@@ -95,7 +104,10 @@ extension RightPanelView {
                     .padding(.top, 6)
                 MemoryTimelineView(botId: bot.id)
                     .padding(.top, 12)
+                }
 
+                settingsHeader("Models", "models")
+                if isSettingsOpen("models") {
                 Text("Model")
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
@@ -165,7 +177,10 @@ extension RightPanelView {
                     .font(.system(size: 12.5))
                     .foregroundStyle(Theme.textMuted)
                     .padding(.top, 6)
+                }
 
+                settingsHeader("Permissions", "permissions")
+                if isSettingsOpen("permissions") {
                 ToolSelectionSection(bot: bot)
 
                 Button {
@@ -222,7 +237,10 @@ extension RightPanelView {
                         .padding(.top, 6)
                     }
                 }
+                }
 
+                settingsHeader("Behavior and appearance", "behavior")
+                if isSettingsOpen("behavior") {
                 Text("Visibility")
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
@@ -391,7 +409,10 @@ extension RightPanelView {
                 ) {
                     store.patchBot(bot.id, notifications: !bot.notifications)
                 }
+                }
 
+                settingsHeader("Computer, skills and tools", "tools")
+                if isSettingsOpen("tools") {
                 Text("Computer mode")
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
@@ -408,6 +429,7 @@ extension RightPanelView {
                 skillsSection(bot)
 
                 toolsSection(bot)
+                }
 
                 VStack(alignment: .leading, spacing: 12) {
                     Button {
@@ -508,6 +530,34 @@ extension RightPanelView {
                 .padding(.top, 20)
             }
         }
+    }
+
+    private func isSettingsOpen(_ key: String) -> Bool {
+        !closedSettingsSections.split(separator: ",").contains(Substring(key))
+    }
+
+    private func settingsHeader(_ title: String, _ key: String) -> some View {
+        Button {
+            var closed = Set(closedSettingsSections.split(separator: ",").map(String.init))
+            if closed.remove(key) == nil { closed.insert(key) }
+            withAnimation(.easeInOut(duration: 0.15)) { closedSettingsSections = closed.sorted().joined(separator: ",") }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .rotationEffect(.degrees(isSettingsOpen(key) ? 90 : 0))
+                    .frame(width: 12)
+                Text(title)
+                    .font(.system(size: 14, weight: .semibold))
+                Spacer()
+            }
+            .foregroundStyle(Theme.textBright)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 20)
+        .accessibilityLabel(title)
+        .accessibilityValue(isSettingsOpen(key) ? "expanded" : "collapsed")
     }
 
     func skillsSection(_ bot: Bot) -> some View {

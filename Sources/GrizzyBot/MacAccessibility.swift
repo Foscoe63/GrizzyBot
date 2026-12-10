@@ -7,7 +7,14 @@ import WebKit
 
 /// This Mac computer input via Accessibility when possible; CGEvent fallback.
 enum MacAccessibility {
-    static func perform(_ input: ComputerInput, at cgPoint: CGPoint) -> ComputerActionResult {
+    static func perform(_ input: ComputerInput, at cgPoint: CGPoint, to dragEnd: CGPoint = .zero) -> ComputerActionResult {
+        // A bot never operates GrizzyBot itself: it could otherwise answer its own approval prompt.
+        let ownPoint = input.kind.usesScreenshotPoint && (isOwnWindow(at: cgPoint) || (input.kind == .drag && isOwnWindow(at: dragEnd)))
+        let ownKeys = (input.kind == .type || input.kind == .key)
+            && NSWorkspace.shared.frontmostApplication?.processIdentifier == ProcessInfo.processInfo.processIdentifier
+        if ownPoint || ownKeys {
+            return ComputerActionResult(ok: false, summary: "Refused: that would operate GrizzyBot itself. Click into another app first.")
+        }
         switch input.kind {
         case .open:
             if let url = URL(string: input.text), ComputerURLPolicy.allows(url) {
@@ -21,6 +28,8 @@ enum MacAccessibility {
             return click(at: cgPoint, button: .right, count: 1)
         case .doubleClick:
             return click(at: cgPoint, button: .left, count: 2)
+        case .drag:
+            return drag(from: cgPoint, to: dragEnd)
         case .scroll:
             return scroll(at: cgPoint, delta: Double(input.text) ?? 120)
         case .type:
@@ -85,6 +94,43 @@ enum MacAccessibility {
         )
     }
 
+    /// Whether the topmost window at a screen point is one of ours. Layers above 199 are the cursor and system overlays.
+    private static func isOwnWindow(at point: CGPoint) -> Bool {
+        let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
+        let windows = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] ?? []
+        for window in windows {
+            let layer = window[kCGWindowLayer as String] as? Int ?? 0
+            guard layer >= 0, layer < 200, (window[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                  let bounds = window[kCGWindowBounds as String] as? NSDictionary,
+                  let rect = CGRect(dictionaryRepresentation: bounds), rect.contains(point)
+            else { continue }
+            // The Dock owns a screen-sized transparent window.
+            if window[kCGWindowOwnerName as String] as? String == "Dock", rect.width >= 800, rect.height >= 600 { continue }
+            return window[kCGWindowOwnerPID as String] as? Int32 == ProcessInfo.processInfo.processIdentifier
+        }
+        return false
+    }
+
+    private static func drag(from start: CGPoint, to end: CGPoint) -> ComputerActionResult {
+        func post(_ type: CGEventType, _ point: CGPoint) {
+            CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap)
+            usleep(15_000)
+        }
+        post(.mouseMoved, start)
+        post(.leftMouseDown, start)
+        usleep(150_000)
+        for step in 1...20 {
+            let part = CGFloat(step) / 20
+            post(.leftMouseDragged, CGPoint(x: start.x + (end.x - start.x) * part, y: start.y + (end.y - start.y) * part))
+        }
+        usleep(150_000)
+        post(.leftMouseUp, end)
+        return ComputerActionResult(
+            summary: "Dragged (\(Int(start.x)), \(Int(start.y))) to (\(Int(end.x)), \(Int(end.y)))",
+            hit: ComputerHit(role: "cg-event")
+        )
+    }
+
     private static func scroll(at point: CGPoint, delta: Double) -> ComputerActionResult {
         let event = CGEvent(
             scrollWheelEvent2Source: nil,
@@ -106,31 +152,40 @@ enum MacAccessibility {
         if let hit = AXInsert(text) {
             return ComputerActionResult(summary: "Typed \(text.count) characters", hit: hit)
         }
-        for scalar in text.unicodeScalars {
-            var uni = UniChar(truncatingIfNeeded: scalar.value)
-            let down = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true)
-            let up = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: false)
-            down?.keyboardSetUnicodeString(stringLength: 1, unicodeString: &uni)
-            up?.keyboardSetUnicodeString(stringLength: 1, unicodeString: &uni)
-            down?.post(tap: .cghidEventTap)
-            up?.post(tap: .cghidEventTap)
+        for piece in ComputerTyping.pieces(text) {
+            switch piece {
+            case .text(let run): postKey(0, flags: [], text: run)
+            case .key(let code): postKey(code, flags: [], text: nil)
+            }
+            usleep(12_000)
         }
         return ComputerActionResult(summary: "Typed \(text.count) characters via key events")
     }
 
+    private static func postKey(_ code: UInt16, flags: CGEventFlags, text: String?) {
+        for isDown in [true, false] {
+            let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: isDown)
+            event?.flags = flags
+            if let text {
+                let units = Array(text.utf16)
+                event?.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+            }
+            event?.post(tap: .cghidEventTap)
+        }
+    }
+
     private static func pressKey(_ name: String) -> ComputerActionResult {
         let chord = ComputerKeyMap.parse(name)
-        let down = CGEvent(keyboardEventSource: nil, virtualKey: chord.virtualKey, keyDown: true)
-        let up = CGEvent(keyboardEventSource: nil, virtualKey: chord.virtualKey, keyDown: false)
-        down?.flags = chord.flags
-        up?.flags = chord.flags
-        if chord.virtualKey == 0, name.count == 1, let scalar = name.unicodeScalars.first {
-            var uni = UniChar(truncatingIfNeeded: scalar.value)
-            down?.keyboardSetUnicodeString(stringLength: 1, unicodeString: &uni)
-            up?.keyboardSetUnicodeString(stringLength: 1, unicodeString: &uni)
+        if let reason = ComputerKeyMap.refusal(chord) {
+            return ComputerActionResult(ok: false, summary: reason)
         }
-        down?.post(tap: .cghidEventTap)
-        up?.post(tap: .cghidEventTap)
+        if ComputerKeyMap.isKnown(chord.key) {
+            postKey(chord.virtualKey, flags: chord.flags, text: nil)
+        } else if chord.key.count == 1 {
+            postKey(0, flags: chord.flags, text: chord.key)
+        } else {
+            return ComputerActionResult(ok: false, summary: "Unknown key \"\(name)\"")
+        }
         return ComputerActionResult(summary: "Pressed \(name)")
     }
 
@@ -163,18 +218,20 @@ enum MacAccessibility {
         }
 
         var insertAt = existing.utf16.count
+        var selected = 0
         var rangeRef: CFTypeRef?
         if AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &rangeRef) == .success,
            let axValue = rangeRef {
             var cfRange = CFRange()
             if let value = Self.axValue(axValue), AXValueGetValue(value, .cfRange, &cfRange) {
                 insertAt = max(0, min(existing.utf16.count, cfRange.location))
+                selected = max(0, cfRange.length)
             }
         }
         let ns = existing as NSString
         let loc = min(max(0, insertAt), ns.length)
         let prefix = ns.substring(to: loc)
-        let suffix = ns.substring(from: loc)
+        let suffix = ns.substring(from: min(ns.length, loc + selected))
         let next = prefix + text + suffix
         let value = next as CFString
         guard AXUIElementSetAttributeValue(element, kAXValueAttribute as CFString, value) == .success else {

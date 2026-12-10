@@ -1942,6 +1942,16 @@ extension AppStore {
                 )
                 try? snap.jpeg.write(to: url)
             }
+            if !s("width").isEmpty || !s("height").isEmpty {
+                guard let zoomed = ComputerZoom.crop(jpeg: snap.jpeg, x: Double(s("x")) ?? 0, y: Double(s("y")) ?? 0,
+                                                     width: Double(s("width")) ?? 0, height: Double(s("height")) ?? 0) else {
+                    return AgentToolCallResult(output: "To zoom, give x, y, width and height inside the screenshot (at least 10 pixels each way).")
+                }
+                return AgentToolCallResult(
+                    output: "Zoomed on \(Int(zoomed.rect.width))x\(Int(zoomed.rect.height)) at (\(Int(zoomed.rect.minX)), \(Int(zoomed.rect.minY))). Keep clicking with the full screenshot's coordinates.",
+                    imageJPEGBase64: zoomed.jpeg.base64EncodedString()
+                )
+            }
             var output = "Screenshot \(snap.width)x\(snap.height) at \(snap.url). Saved \(path). Click (x,y) uses this image’s pixel space (0,0 is top-left)."
             if !snap.outline.isEmpty {
                 output += "\nTargets:\n\(snap.outline)"
@@ -1988,15 +1998,18 @@ extension AppStore {
             let y = Double(s("y")) ?? 0
             let button = s("button").lowercased()
             let count = Int(s("count")) ?? 1
+            let toX = Double(s("to_x")), toY = Double(s("to_y"))
             let kind: ComputerInput.Kind
-            if button == "right" || button == "secondary" {
+            if toX != nil, toY != nil {
+                kind = .drag
+            } else if button == "right" || button == "secondary" {
                 kind = .rightClick
             } else if count >= 2 || s("count").lowercased() == "double" {
                 kind = .doubleClick
             } else {
                 kind = .click
             }
-            let action = await computerRuntime?.send(ComputerInput(kind: kind, x: x, y: y), botId: botId)
+            let action = await computerRuntime?.send(ComputerInput(kind: kind, x: x, y: y, toX: toX ?? 0, toY: toY ?? 0), botId: botId)
             if var computer = computers[botId] {
                 computer.lastElement = resolved ?? ComputerOutline.hit(
                     outline: computer.lastOutline,
@@ -2005,12 +2018,14 @@ extension AppStore {
                 )
                 computers[botId] = computer
             }
+            let shot = await computerScreenAfterAction(botId: botId, action: action)
             return AgentToolCallResult(
-                output: action?.output ?? "Clicked (\(Int(x)), \(Int(y))).",
+                output: (action?.output ?? "Clicked (\(Int(x)), \(Int(y))).") + shot.note,
                 blocks: [.card(lines: [
                     CardLine(k: "click", v: "(\(Int(x)), \(Int(y)))"),
                     CardLine(k: "hit", v: action?.hit?.summary ?? ""),
-                ])]
+                ])],
+                imageJPEGBase64: shot.image
             )
 
         case "computer_scroll":
@@ -2022,20 +2037,23 @@ extension AppStore {
                 ComputerInput(kind: .scroll, x: x, y: y, text: delta.isEmpty ? "120" : delta),
                 botId: botId
             )
-            return AgentToolCallResult(output: action?.output ?? "Scrolled at (\(Int(x)), \(Int(y))).")
+            let shot = await computerScreenAfterAction(botId: botId, action: action)
+            return AgentToolCallResult(output: (action?.output ?? "Scrolled at (\(Int(x)), \(Int(y))).") + shot.note, imageJPEGBase64: shot.image)
 
         case "computer_type":
             if let blocked = computerBlockedIfHeadless(bot: bot) { return blocked }
             let text = s("text")
             let action = await computerRuntime?.send(ComputerInput(kind: .type, text: text), botId: botId)
-            return AgentToolCallResult(output: action?.output ?? "Typed \(text.count) characters.")
+            let shot = await computerScreenAfterAction(botId: botId, action: action)
+            return AgentToolCallResult(output: (action?.output ?? "Typed \(text.count) characters.") + shot.note, imageJPEGBase64: shot.image)
 
         case "computer_key":
             if let blocked = computerBlockedIfHeadless(bot: bot) { return blocked }
             let key = s("key")
             guard !key.isEmpty else { return AgentToolCallResult(output: "key is required") }
             let action = await computerRuntime?.send(ComputerInput(kind: .key, text: key), botId: botId)
-            return AgentToolCallResult(output: action?.output ?? "Pressed \(key).")
+            let shot = await computerScreenAfterAction(botId: botId, action: action)
+            return AgentToolCallResult(output: (action?.output ?? "Pressed \(key).") + shot.note, imageJPEGBase64: shot.image)
 
         case "plugin_call":
             let rawSlug = s("slug").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()

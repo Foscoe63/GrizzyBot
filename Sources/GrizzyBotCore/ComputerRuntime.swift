@@ -4,11 +4,11 @@ import ImageIO
 
 public struct ComputerInput: Sendable, Equatable {
     public enum Kind: String, Sendable {
-        case click, rightClick, doubleClick, scroll, type, key, open
+        case click, rightClick, doubleClick, drag, scroll, type, key, open
 
         public var usesScreenshotPoint: Bool {
             switch self {
-            case .click, .rightClick, .doubleClick, .scroll: return true
+            case .click, .rightClick, .doubleClick, .drag, .scroll: return true
             case .type, .key, .open: return false
             }
         }
@@ -17,8 +17,13 @@ public struct ComputerInput: Sendable, Equatable {
     public var x: Double
     public var y: Double
     public var text: String
+    /// Where a drag is released, in the same space as `x` and `y`.
+    public var toX: Double
+    public var toY: Double
 
-    public init(kind: Kind, x: Double = 0, y: Double = 0, text: String = "") {
+    public init(kind: Kind, x: Double = 0, y: Double = 0, text: String = "", toX: Double = 0, toY: Double = 0) {
+        self.toX = toX
+        self.toY = toY
         self.kind = kind
         self.x = x
         self.y = y
@@ -47,10 +52,14 @@ public struct ComputerKeyChord: Sendable, Equatable {
 
 public enum ComputerKeyMap {
     public static func parse(_ raw: String) -> ComputerKeyChord {
-        let parts = raw.lowercased().split(whereSeparator: { $0 == "+" || $0 == "-" }).map(String.init)
+        let text = raw.lowercased().trimmingCharacters(in: .whitespaces)
+        // "cmd+-" and "cmd++" name the separator itself as the key.
+        let literal = text == "-" || text == "+" ? text : (text.hasSuffix("+-") || text.hasSuffix("++") || text.hasSuffix("--") ? String(text.suffix(1)) : nil)
+        var parts = (literal == nil ? text : String(text.dropLast(literal == text ? 1 : 2)))
+            .split(whereSeparator: { $0 == "+" || $0 == "-" }).map(String.init)
+        let key = literal ?? parts.popLast() ?? text
         var command = false, shift = false, option = false, control = false
-        let key = parts.last ?? raw.lowercased()
-        for part in parts.dropLast() {
+        for part in parts {
             switch part {
             case "cmd", "command", "super", "meta": command = true
             case "shift": shift = true
@@ -59,34 +68,58 @@ public enum ComputerKeyMap {
             default: break
             }
         }
-        return ComputerKeyChord(
-            key: key,
-            virtualKey: virtualKey(key),
-            command: command,
-            shift: shift,
-            option: option,
-            control: control
-        )
+        return ComputerKeyChord(key: key, virtualKey: virtualKey(key), command: command, shift: shift, option: option, control: control)
     }
 
-    public static func virtualKey(_ name: String) -> UInt16 {
-        switch name {
-        case "enter", "return": return 36
-        case "escape", "esc": return 53
-        case "tab": return 48
-        case "backspace", "delete": return 51
-        case "space": return 49
-        case "up": return 126
-        case "down": return 125
-        case "left": return 123
-        case "right": return 124
-        case "a": return 0
-        case "c": return 8
-        case "v": return 9
-        case "x": return 7
-        case "z": return 6
-        default: return 0
+    /// US-layout virtual key codes.
+    private static let codes: [String: UInt16] = [
+        "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11, "q": 12, "w": 13, "e": 14, "r": 15,
+        "y": 16, "t": 17, "1": 18, "2": 19, "3": 20, "4": 21, "6": 22, "5": 23, "=": 24, "9": 25, "7": 26, "-": 27, "8": 28, "0": 29,
+        "]": 30, "o": 31, "u": 32, "[": 33, "i": 34, "p": 35, "l": 37, "j": 38, "'": 39, "k": 40, ";": 41, "\\": 42, ",": 43,
+        "/": 44, "n": 45, "m": 46, ".": 47, "`": 50,
+        "enter": 36, "return": 36, "tab": 48, "space": 49, " ": 49, "backspace": 51, "delete": 51, "escape": 53, "esc": 53,
+        "forwarddelete": 117, "home": 115, "end": 119, "pageup": 116, "pagedown": 121,
+        "left": 123, "right": 124, "down": 125, "up": 126,
+        "f1": 122, "f2": 120, "f3": 99, "f4": 118, "f5": 96, "f6": 97, "f7": 98, "f8": 100, "f9": 101, "f10": 109, "f11": 103, "f12": 111,
+    ]
+
+    /// False for a name with no key code, which must not be sent: code 0 is the letter A.
+    public static func isKnown(_ name: String) -> Bool { codes[name] != nil }
+
+    public static func virtualKey(_ name: String) -> UInt16 { codes[name] ?? 0 }
+
+    /// Why a chord is never sent to the person's own Mac, or nil. Quit and close take any extra modifiers: cmd+shift+Q logs out.
+    public static func refusal(_ chord: ComputerKeyChord) -> String? {
+        if chord.command, chord.key == "q" || chord.key == "w" { return "Quit, close, log out and lock screen shortcuts are not allowed." }
+        if chord.command, chord.key == "escape" || chord.key == "esc" { return "Force Quit is not allowed." }
+        return nil
+    }
+}
+
+/// Text as key events: runs of at most 20 UTF-16 units that never split a visible character, with Return and Tab as real keys.
+public enum ComputerTyping {
+    public enum Piece: Equatable, Sendable {
+        case text(String)
+        case key(UInt16)
+    }
+
+    public static func pieces(_ text: String) -> [Piece] {
+        var out: [Piece] = []
+        var run = ""
+        func flush() {
+            if !run.isEmpty { out.append(.text(run)); run = "" }
         }
+        for character in text {
+            switch character {
+            case "\n", "\r", "\r\n": flush(); out.append(.key(36))
+            case "\t": flush(); out.append(.key(48))
+            default:
+                if run.utf16.count + String(character).utf16.count > 20 { flush() }
+                run.append(character)
+            }
+        }
+        flush()
+        return out
     }
 }
 
@@ -205,6 +238,8 @@ public actor FileDesktopRuntime: ComputerRuntime {
             return ComputerActionResult(summary: "Right-clicked (\(Int(input.x)), \(Int(input.y)))", hit: hit)
         case .doubleClick:
             return ComputerActionResult(summary: "Double-clicked (\(Int(input.x)), \(Int(input.y)))", hit: hit)
+        case .drag:
+            return ComputerActionResult(summary: "Dragged (\(Int(input.x)), \(Int(input.y))) to (\(Int(input.toX)), \(Int(input.toY)))", hit: hit)
         case .scroll:
             return ComputerActionResult(summary: "Scrolled at (\(Int(input.x)), \(Int(input.y)))", hit: hit)
         case .type:

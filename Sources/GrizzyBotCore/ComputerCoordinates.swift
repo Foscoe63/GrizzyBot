@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import ImageIO
 
 /// Screenshot pixel space plus the on-screen rectangle those pixels represent.
 public struct ComputerScreenFrame: Sendable, Equatable {
@@ -235,5 +236,32 @@ public struct ComputerActionResult: Sendable, Equatable {
         let extra = hit?.summary.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if extra.isEmpty { return summary }
         return "\(summary) → \(extra)"
+    }
+}
+
+/// Part of a screenshot enlarged, so small text can be read. The coordinates for clicking stay those of the full screenshot.
+public enum ComputerZoom {
+    public static func crop(jpeg: Data, x: Double, y: Double, width: Double, height: Double) -> (jpeg: Data, rect: CGRect)? {
+        guard [x, y, width, height].allSatisfy(\.isFinite), width >= 10, height >= 10,
+              let source = CGImageSourceCreateWithData(jpeg as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        else { return nil }
+        let bounds = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        let rect = CGRect(x: x, y: y, width: width, height: height).integral.intersection(bounds)
+        guard !rect.isNull, rect.width >= 1, rect.height >= 1, let part = image.cropping(to: rect) else { return nil }
+        let scale = min(4, 1456 / rect.width)
+        let size = (width: max(1, Int(rect.width * scale)), height: max(1, Int(rect.height * scale)))
+        guard let context = CGContext(data: nil, width: size.width, height: size.height, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { return nil }
+        context.interpolationQuality = .high
+        context.draw(part, in: CGRect(x: 0, y: 0, width: size.width, height: size.height))
+        let data = NSMutableData()
+        guard let scaled = context.makeImage(),
+              let destination = CGImageDestinationCreateWithData(data, "public.jpeg" as CFString, 1, nil)
+        else { return nil }
+        CGImageDestinationAddImage(destination, scaled, [kCGImageDestinationLossyCompressionQuality: 0.75] as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return (data as Data, rect)
     }
 }

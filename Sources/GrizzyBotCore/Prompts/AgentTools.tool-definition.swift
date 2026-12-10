@@ -379,8 +379,13 @@ extension AgentToolCatalog {
         )
         add(
             "computer_screenshot",
-            description: "Capture a JPEG of this bot's live computer screen plus a text list of clickable Targets in the same pixel space. Use those coordinates for computer_click. The image is attached when the model can view images.",
-            properties: [:],
+            description: "Capture a JPEG of this bot's live computer screen plus a text list of clickable Targets in the same pixel space. Use those coordinates for computer_click. The image is attached when the model can view images. Pass x, y, width and height to enlarge part of the screen and read small text.",
+            properties: [
+                "x": stringProp("Zoom: left edge in screenshot pixels"),
+                "y": stringProp("Zoom: top edge in screenshot pixels"),
+                "width": stringProp("Zoom: width in screenshot pixels"),
+                "height": stringProp("Zoom: height in screenshot pixels"),
+            ],
             required: []
         )
         add(
@@ -391,12 +396,14 @@ extension AgentToolCatalog {
         )
         add(
             "computer_click",
-            description: "Click at screenshot-pixel coordinates from the latest computer_screenshot (0,0 is top-left of that image). Prefer a Targets line from that screenshot. button=right for a context menu; count=2 for a double-click.",
+            description: "Click at screenshot-pixel coordinates from the latest computer_screenshot (0,0 is top-left of that image). Prefer a Targets line from that screenshot. button=right for a context menu; count=2 for a double-click; to_x and to_y drag from x,y to there. Clicking, scrolling, typing and keys return a new screenshot.",
             properties: [
                 "x": stringProp("X pixel"),
                 "y": stringProp("Y pixel"),
                 "button": stringProp("left (default) or right"),
                 "count": stringProp("1 (default) or 2 for double-click"),
+                "to_x": stringProp("Drag: X pixel to release at"),
+                "to_y": stringProp("Drag: Y pixel to release at"),
             ],
             required: ["x", "y"]
         )
