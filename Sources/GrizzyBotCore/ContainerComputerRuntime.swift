@@ -141,6 +141,7 @@ public actor ContainerComputerRuntime: ComputerRuntime {
         case .click: return "Clicked (\(Int(input.x)), \(Int(input.y)))"
         case .rightClick: return "Right-clicked (\(Int(input.x)), \(Int(input.y)))"
         case .doubleClick: return "Double-clicked (\(Int(input.x)), \(Int(input.y)))"
+        case .drag: return "Dragged (\(Int(input.x)), \(Int(input.y))) to (\(Int(input.toX)), \(Int(input.toY)))"
         case .scroll: return "Scrolled at (\(Int(input.x)), \(Int(input.y)))"
         case .type: return "Typed \(input.text.count) characters"
         case .key: return "Pressed \(input.text)"

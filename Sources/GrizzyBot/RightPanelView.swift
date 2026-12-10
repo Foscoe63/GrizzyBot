@@ -12,6 +12,8 @@ struct RightPanelView: View {
     @State var createDescription = ""
 
     @State var allowRulesOpen = true
+    /// Bot settings sections the person has collapsed, comma separated. Kept between launches.
+    @AppStorage("botSettings.closedSections") var closedSettingsSections = ""
     @State var settingsName = ""
     @State var settingsTitle = ""
     @State var settingsDescription = ""

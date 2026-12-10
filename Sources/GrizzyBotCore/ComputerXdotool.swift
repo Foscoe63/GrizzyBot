@@ -27,6 +27,11 @@ public enum XdotoolCommands {
             let button = input.kind == .rightClick ? "3" : "1"
             let repeats = input.kind == .doubleClick ? ["--repeat", "2", "--delay", "80"] : []
             return ["xdotool", "mousemove", "--sync", String(x), String(y), "click"] + repeats + [button]
+        case .drag:
+            guard let x = pixel(input.x, limit: frame.pixelWidth), let y = pixel(input.y, limit: frame.pixelHeight),
+                  let toX = pixel(input.toX, limit: frame.pixelWidth), let toY = pixel(input.toY, limit: frame.pixelHeight) else { return nil }
+            return ["xdotool", "mousemove", "--sync", String(x), String(y), "mousedown", "1",
+                    "mousemove", "--sync", String(toX), String(toY), "mouseup", "1"]
         case .scroll:
             guard let x = pixel(input.x, limit: frame.pixelWidth), let y = pixel(input.y, limit: frame.pixelHeight) else { return nil }
             let delta = Double(input.text.trimmingCharacters(in: .whitespaces)) ?? 120

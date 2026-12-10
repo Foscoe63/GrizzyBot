@@ -7,6 +7,7 @@ import WebKit
 
 @MainActor
 final class AppComputerRuntime: ComputerRuntime {
+    private var lastWorkedApp: NSRunningApplication?
     static let shared = AppComputerRuntime()
 
     private var webs: [String: WKWebView] = [:]
@@ -240,7 +241,24 @@ final class AppComputerRuntime: ComputerRuntime {
                 primaryMaxY: maxY
             )
             let mapped = input.kind.usesScreenshotPoint ? point : CGPoint(x: input.x, y: input.y)
-            return MacAccessibility.perform(input, at: mapped)
+            // Answering an approval prompt puts GrizzyBot in front: go back to the app being worked in before typing.
+            if input.kind == .type || input.kind == .key,
+               NSWorkspace.shared.frontmostApplication?.processIdentifier == ProcessInfo.processInfo.processIdentifier,
+               let app = lastWorkedApp, !app.isTerminated {
+                app.activate()
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+            let end = ComputerCoordinates.cgEventPoint(
+                screenshotX: input.toX, screenshotY: input.toY, frame: frame,
+                cocoaFrameOriginX: cocoa.origin.x, cocoaFrameOriginY: cocoa.origin.y,
+                cocoaFrameHeight: cocoa.height, primaryMaxY: maxY
+            )
+            let result = MacAccessibility.perform(input, at: mapped, to: end)
+            try? await Task.sleep(for: .milliseconds(150))
+            if let front = NSWorkspace.shared.frontmostApplication, front.processIdentifier != ProcessInfo.processInfo.processIdentifier {
+                lastWorkedApp = front
+            }
+            return result
         }
         let web = webView(for: botId)
         switch input.kind {
@@ -250,6 +268,8 @@ final class AppComputerRuntime: ComputerRuntime {
                 return ComputerActionResult(summary: "Opened \(input.text)")
             }
             return ComputerActionResult(ok: false, summary: "Blocked or invalid URL")
+        case .drag:
+            return ComputerActionResult(ok: false, summary: "Dragging works on This Mac and the Private desktop, not the in-app browser.")
         case .click, .rightClick, .doubleClick:
             let frame = lastFrames[botId] ?? ComputerScreenFrame.square(Int(web.bounds.width), Int(web.bounds.height))
             let client = ComputerCoordinates.pointInFrame(x: input.x, y: input.y, frame: frame)
