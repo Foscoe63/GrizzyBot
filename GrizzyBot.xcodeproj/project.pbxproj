@@ -24,6 +24,7 @@
 		0825B6C8DF176C162168B0CE /* GrizzyBotApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9A422AE0345B5E77B84BA2E /* GrizzyBotApp.swift */; };
 		0895BD5E1460BE67397E9FD3 /* StoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C8AF18B9C627741E5A510CC /* StoreTests.swift */; };
 		08A016D4FF02BF3B1619B9DB /* LibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4374D846011183A8A0690FB /* LibraryTests.swift */; };
+		08C551AE797565AF6F5F0606 /* WhisperSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89D204F36157C7E1F68882CB /* WhisperSettingsView.swift */; };
 		09036D82EEF768C52253FCC9 /* HeadlessCLI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A655659C1C8350F328345491 /* HeadlessCLI.swift */; };
 		093D08042196B12E5DC265B0 /* LeakScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73188E45E76521657C947CBF /* LeakScanner.swift */; };
 		09696EED2E86CC9C649DF838 /* AppStore+Avatars.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE7E7EE4FB5BC915EE3F37DC /* AppStore+Avatars.swift */; };
@@ -53,6 +54,7 @@
 		127DE43AF69D384843D900D8 /* BotLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AF03C916D5FC35F2BA21DD6 /* BotLibrary.swift */; };
 		12891E1D4BE88E4B0ED33791 /* MLXLMCommon in Frameworks */ = {isa = PBXBuildFile; productRef = E03A78DE1A000B81FA54B8FE /* MLXLMCommon */; };
 		12D012681C3F635BB3256687 /* AppStore+Dispatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74C21CFC24F3422B61CF6373 /* AppStore+Dispatch.swift */; };
+		133A54CE8053E79FE17E8669 /* WhisperKit in Frameworks */ = {isa = PBXBuildFile; productRef = C32B27E86E403EE2183090D7 /* WhisperKit */; };
 		14AAD81FE5A958A9B202F9B7 /* ImageGenerationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89AD93FDE25259BC67F2B17D /* ImageGenerationTests.swift */; };
 		14B3322AF6E9428DDE9223B9 /* MCPBonjourDiscovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C9FC79014A74A972AF73832 /* MCPBonjourDiscovery.swift */; };
 		15EF113D3AA754B3C9F7A28C /* ImageGeneration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83751FE9134E50B6FEDCDB25 /* ImageGeneration.swift */; };
@@ -64,6 +66,7 @@
 		1ADE0E37F463B5B40634A231 /* ExternalTeamImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7DE22FF5248FD07627768C6 /* ExternalTeamImportTests.swift */; };
 		1B3E830AD3F520262482FFC9 /* BotHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31F28F0711AD84A51BEAE918 /* BotHome.swift */; };
 		1BA396B236BF7DAFEBDF9753 /* AppStore+Triggers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A7875A79A6C9C1D8FC865A9 /* AppStore+Triggers.swift */; };
+		1BDB6A226B71AB7E83FDD061 /* WhisperDictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ADFFBEF6DB0F43D439F598B /* WhisperDictation.swift */; };
 		1BDD175C76D18C304B93A79F /* McpClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC7102D998178BBA84298757 /* McpClientTests.swift */; };
 		1C7BD6A6AF7ED7A66955809A /* AcpClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D5BE46526018DE5C3A4D621 /* AcpClientTests.swift */; };
 		1CC1C5654299D92D5D75FF87 /* SlashCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 890A21825B2F26F2634D849F /* SlashCommand.swift */; };
@@ -718,6 +721,7 @@
 		477116114BE28B703F670D8E /* TeamMapSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamMapSnapshotTests.swift; sourceTree = "<group>"; };
 		4847F0E574A2AA7AD69DCCB8 /* GoalLoop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalLoop.swift; sourceTree = "<group>"; };
 		4A85334AF1F9675C5C0A168E /* GrizzyBotMLX.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GrizzyBotMLX.h; sourceTree = "<group>"; };
+		4ADFFBEF6DB0F43D439F598B /* WhisperDictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhisperDictation.swift; sourceTree = "<group>"; };
 		4B702235E880FE29D8EFBD0D /* ArtifactViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtifactViews.swift; sourceTree = "<group>"; };
 		4C056F8276A70A11729EAE82 /* McpCatalogPromote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = McpCatalogPromote.swift; sourceTree = "<group>"; };
 		4C32D41A012DB909866A195E /* McpTimeoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = McpTimeoutTests.swift; sourceTree = "<group>"; };
@@ -817,6 +821,7 @@
 		890A21825B2F26F2634D849F /* SlashCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlashCommand.swift; sourceTree = "<group>"; };
 		895CB54DF308C252E7F0408F /* AgentLoop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentLoop.swift; sourceTree = "<group>"; };
 		89AD93FDE25259BC67F2B17D /* ImageGenerationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageGenerationTests.swift; sourceTree = "<group>"; };
+		89D204F36157C7E1F68882CB /* WhisperSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhisperSettingsView.swift; sourceTree = "<group>"; };
 		8A412305B5C490449B57010B /* RoutingComputerRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutingComputerRuntime.swift; sourceTree = "<group>"; };
 		8A7875A79A6C9C1D8FC865A9 /* AppStore+Triggers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStore+Triggers.swift"; sourceTree = "<group>"; };
 		8A8122ABFCFE5D49D41F59B6 /* AppStore+Curator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStore+Curator.swift"; sourceTree = "<group>"; };
@@ -1076,6 +1081,7 @@
 				381E91DA65683B235AE5229F /* GrizzyBotCore.framework in Frameworks */,
 				D814AC2DC625E3A675E50682 /* GrizzyBotMLX.framework in Frameworks */,
 				83679BCB66DF620E2156104F /* Sentry in Frameworks */,
+				133A54CE8053E79FE17E8669 /* WhisperKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1429,6 +1435,8 @@
 				CD33869F60ACDC866EE22FA9 /* VoiceCallController.swift */,
 				399D596F36FA36C0D0CECAA2 /* VoiceMemo.swift */,
 				98FB56E6A8F0E04C374360D2 /* WelcomeView.swift */,
+				4ADFFBEF6DB0F43D439F598B /* WhisperDictation.swift */,
+				89D204F36157C7E1F68882CB /* WhisperSettingsView.swift */,
 				F7CA677539969350DA5AACF6 /* WindowChrome.swift */,
 			);
 			path = GrizzyBot;
@@ -1760,6 +1768,7 @@
 			name = GrizzyBot;
 			packageProductDependencies = (
 				A8C39A00FDBD11E12B8B3518 /* Sentry */,
+				C32B27E86E403EE2183090D7 /* WhisperKit */,
 			);
 			productName = GrizzyBot;
 			productReference = DB704FD9B2CDB9B8C40ACF21 /* GrizzyBot.app */;
@@ -1867,6 +1876,7 @@
 			mainGroup = 8174D682D4D9BC1A2A1A58EE;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				FFC7E3191FC3A4ADC09840C8 /* XCRemoteSwiftPackageReference "argmax-oss-swift" */,
 				24278C30C520D25447FA4840 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */,
 				E5601A13BF5F34217A27F197 /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
 				901944A92FD37F58FD7F4A8B /* XCRemoteSwiftPackageReference "swift-transformers" */,
@@ -2382,6 +2392,8 @@
 				4FEB3320D2FFBDBFFE0D09F4 /* VoiceCallController.swift in Sources */,
 				DC661659D3723AC45DE917B2 /* VoiceMemo.swift in Sources */,
 				F388D25AA678456E088CDABD /* WelcomeView.swift in Sources */,
+				1BDB6A226B71AB7E83FDD061 /* WhisperDictation.swift in Sources */,
+				08C551AE797565AF6F5F0606 /* WhisperSettingsView.swift in Sources */,
 				0F48845F0162CEF6CF41517A /* WindowChrome.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -3011,6 +3023,14 @@
 				minimumVersion = 9.24.0;
 			};
 		};
+		FFC7E3191FC3A4ADC09840C8 /* XCRemoteSwiftPackageReference "argmax-oss-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/argmaxinc/argmax-oss-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.1.1;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -3023,6 +3043,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = E5601A13BF5F34217A27F197 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
 			productName = Sentry;
+		};
+		C32B27E86E403EE2183090D7 /* WhisperKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FFC7E3191FC3A4ADC09840C8 /* XCRemoteSwiftPackageReference "argmax-oss-swift" */;
+			productName = WhisperKit;
 		};
 		D9CE21B2FEE4DE4CF2AF17F9 /* MLXLLM */ = {
 			isa = XCSwiftPackageProductDependency;
