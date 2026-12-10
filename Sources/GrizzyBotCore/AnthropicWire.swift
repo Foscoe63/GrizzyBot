@@ -11,6 +11,11 @@ public enum AnthropicWire {
         return 16_384
     }
 
+    /// Claude 4.6 and later accept `output_config.effort`; older models answer it with a 400.
+    public static func acceptsEffort(_ model: String) -> Bool {
+        model.lowercased().firstMatch(of: /(fable|mythos|opus|sonnet|haiku)-([5-9]($|[^0-9])|4[-.][6-9]($|[^0-9]))/) != nil
+    }
+
     public static func body(for request: ChatCompletionRequest, stream: Bool) -> [String: Any] {
         let vision = LLMRouting.supportsVisionImages(
             provider: request.endpoint.provider,
@@ -96,6 +101,12 @@ public enum AnthropicWire {
             "messages": messages,
         ]
         if stream { body["stream"] = true }
+        let effort = request.endpoint.effort
+        if ["low", "medium", "high"].contains(effort), acceptsEffort(request.endpoint.model) {
+            body["output_config"] = ["effort": effort]
+            // Thinking counts against max_tokens, so a high effort needs more room for the answer.
+            if effort == "high" { body["max_tokens"] = 32_000 }
+        }
         if let stable = stableSystem {
             var blocks: [[String: Any]] = [["type": "text", "text": stable, "cache_control": ["type": "ephemeral"]]]
             if !system.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
