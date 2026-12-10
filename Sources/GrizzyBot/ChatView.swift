@@ -744,6 +744,12 @@ struct ChatView: View {
                     .foregroundStyle(Theme.orange)
                     .padding(.horizontal, 28)
             }
+            if dictation.isTranscribing || (dictation.isListening && dictation.isRecordingWhisper) {
+                Text(dictation.isTranscribing ? "Transcribing…" : "Recording… click the microphone to finish.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.orange)
+                    .padding(.horizontal, 28)
+            }
             if let error = dictation.error {
                 Text(error)
                     .font(.system(size: 12.5))
@@ -798,6 +804,10 @@ struct ChatView: View {
                             draft = draft.isEmpty ? spoken : draft + " " + spoken
                         }
                     } else {
+                        dictation.allowsWhisper = true
+                        dictation.onText = { spoken in
+                            draft = draft.isEmpty ? spoken : draft + " " + spoken
+                        }
                         dictation.start()
                     }
                 } label: {
@@ -808,6 +818,7 @@ struct ChatView: View {
                 }
                 .buttonStyle(.plain)
                 .help(dictation.isListening ? "Stop dictation" : "Dictate")
+                .disabled(dictation.isTranscribing)
 
                 Button {
                     handsFree.onCommand = { command in
@@ -1082,6 +1093,12 @@ struct ChatView: View {
 
     private func send() {
         guard let bot else { return }
+        // Whisper's text only exists after recording ends, so finish into the draft instead of sending.
+        if dictation.isRecordingWhisper {
+            _ = dictation.stop()
+            return
+        }
+        if dictation.isTranscribing { return }
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         let files = pendingFiles
         if text.isEmpty && files.isEmpty && !dictation.isListening { return }

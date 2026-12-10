@@ -14,6 +14,8 @@ let package = Package(
         // is supplied by the consumer through the MLXHuggingFace macros.
         .package(url: "https://github.com/ml-explore/mlx-swift-lm", from: "3.33.0", traits: []),
         .package(url: "https://github.com/huggingface/swift-transformers", from: "1.3.0"),
+        // On-device Whisper dictation.
+        .package(url: "https://github.com/argmaxinc/argmax-oss-swift", from: "1.1.1"),
     ],
     targets: [
         // Core domain logic (models, cron, catalog, LLM agent runtime, store).
@@ -44,6 +46,7 @@ let package = Package(
                 "GrizzyBotCore",
                 "GrizzyBotMLX",
                 .product(name: "Sentry", package: "sentry-cocoa"),
+                .product(name: "WhisperKit", package: "argmax-oss-swift"),
             ],
             path: "Sources/GrizzyBot",
             exclude: [

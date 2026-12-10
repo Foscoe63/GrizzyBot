@@ -9,6 +9,8 @@ import UserNotifications
 enum ReplySpeaker {
     private static let synth = AVSpeechSynthesizer()
     private static var player: AVAudioPlayer?
+    /// The ElevenLabs download that has not started playing yet.
+    private static var pending: Task<Void, Never>?
 
     static func speak(_ text: String, voiceName: String? = nil, apiKey: String? = nil) {
         let cleaned = text
@@ -17,8 +19,9 @@ enum ReplySpeaker {
             .replacingOccurrences(of: "#", with: "")
         let clipped = String(cleaned.prefix(4000))
         let key = apiKey?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        stop()
         if !key.isEmpty {
-            Task { await speakElevenLabs(clipped, apiKey: key, voiceName: voiceName) }
+            pending = Task { await speakElevenLabs(clipped, apiKey: key, voiceName: voiceName) }
             return
         }
         speakMacOS(clipped, voiceName: voiceName)
@@ -35,8 +38,6 @@ enum ReplySpeaker {
             utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
         }
         utterance.rate = 0.47
-        synth.stopSpeaking(at: .immediate)
-        player?.stop()
         synth.speak(utterance)
     }
 
@@ -44,24 +45,30 @@ enum ReplySpeaker {
         do {
             let request = try ElevenLabsTTS.request(text: text, apiKey: apiKey, voiceName: voiceName)
             let (data, response) = try await URLSession.shared.data(for: request)
+            // Stopped or replaced while downloading: `pending` is no longer this task.
+            guard !Task.isCancelled else { return }
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                 let body = String(data: data, encoding: .utf8) ?? ""
                 throw ElevenLabsError.http(http.statusCode, body)
             }
-            synth.stopSpeaking(at: .immediate)
             let audio = try AVAudioPlayer(data: data)
             player = audio
             audio.prepareToPlay()
             audio.play()
+            pending = nil
         } catch {
+            guard !Task.isCancelled else { return }
             speakMacOS(text, voiceName: voiceName)
+            pending = nil
         }
     }
 
-    /// True while a reply is being read out (macOS voice or ElevenLabs audio).
-    static var isSpeaking: Bool { synth.isSpeaking || player?.isPlaying == true }
+    /// True while a reply is being fetched or read out (macOS voice or ElevenLabs audio).
+    static var isSpeaking: Bool { pending != nil || synth.isSpeaking || player?.isPlaying == true }
 
     static func stop() {
+        pending?.cancel()
+        pending = nil
         synth.stopSpeaking(at: .immediate)
         player?.stop()
     }
@@ -156,6 +163,14 @@ final class DictationSession {
     var isListening = false
     var transcript = ""
     var error: String?
+    /// Whisper is recording nothing live: the text arrives through `onText` after `stop()`.
+    var isTranscribing = false
+    /// Only the chat's dictation button opts in. Voice calls need Apple's live transcript.
+    @ObservationIgnored var allowsWhisper = false
+    @ObservationIgnored var onText: ((String) -> Void)?
+
+    @ObservationIgnored private let whisper = WhisperRecorder()
+    var isRecordingWhisper: Bool { whisper.isRecording }
 
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
@@ -165,6 +180,16 @@ final class DictationSession {
     func start() {
         error = nil
         transcript = ""
+        if allowsWhisper, WhisperPreferences.usesWhisper {
+            Task {
+                if let message = await whisper.start() {
+                    error = message
+                } else {
+                    isListening = true
+                }
+            }
+            return
+        }
         Task {
             let speech = await Self.authorizeSpeech()
             guard speech else {
@@ -182,6 +207,19 @@ final class DictationSession {
 
     func stop() -> String {
         isListening = false
+        if whisper.isRecording {
+            isTranscribing = true
+            Task {
+                do {
+                    let text = try await whisper.finish()
+                    if !text.isEmpty { onText?(text) }
+                } catch {
+                    self.error = "Whisper could not transcribe that: \(error.localizedDescription)"
+                }
+                isTranscribing = false
+            }
+            return ""
+        }
         engine.inputNode.removeTap(onBus: 0)
         if engine.isRunning { engine.stop() }
         request?.endAudio()
@@ -205,8 +243,11 @@ final class DictationSession {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
-            request.append(buffer)
+        // The system calls these handlers on background threads. Without `@Sendable` they inherit
+        // this class's main-actor isolation and the runtime check traps.
+        nonisolated(unsafe) let sink = request
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { @Sendable buffer, _ in
+            sink.append(buffer)
         }
         do {
             try engine.start()
@@ -215,20 +256,22 @@ final class DictationSession {
             return
         }
         isListening = true
-        task = recognizer.recognitionTask(with: request) { [weak self] result, error in
+        task = recognizer.recognitionTask(with: request) { @Sendable [weak self] result, error in
+            let text = result?.bestTranscription.formattedString
+            let failure = error?.localizedDescription
             Task { @MainActor in
-                if let result {
-                    self?.transcript = result.bestTranscription.formattedString
+                if let text {
+                    self?.transcript = text
                 }
-                if error != nil, self?.isListening == true {
-                    self?.error = error?.localizedDescription
+                if let failure, self?.isListening == true {
+                    self?.error = failure
                     _ = self?.stop()
                 }
             }
         }
     }
 
-    private static func authorizeSpeech() async -> Bool {
+    nonisolated private static func authorizeSpeech() async -> Bool {
         await withCheckedContinuation { continuation in
             SFSpeechRecognizer.requestAuthorization { status in
                 continuation.resume(returning: status == .authorized)
@@ -236,7 +279,7 @@ final class DictationSession {
         }
     }
 
-    private static func authorizeMic() async -> Bool {
+    nonisolated private static func authorizeMic() async -> Bool {
         await withCheckedContinuation { continuation in
             AVCaptureDevice.requestAccess(for: .audio) { granted in
                 continuation.resume(returning: granted)

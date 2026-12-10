@@ -43,10 +43,13 @@ final class HandsFreeListener {
             input.removeTap(onBus: 0)
             vad = VoiceActivityDetector()
             started = .now
-            input.installTap(onBus: 0, bufferSize: 2048, format: format) { [weak self] buffer, _ in
+            // Runs on the audio thread, so it must not inherit main-actor isolation.
+            input.installTap(onBus: 0, bufferSize: 2048, format: format) { @Sendable [weak self] buffer, _ in
                 guard let self else { return }
                 let level: Float = buffer.floatChannelData.map { VoiceActivityDetector.rms(UnsafeBufferPointer(start: $0[0], count: Int(buffer.frameLength))) } ?? 0
-                Task { @MainActor in self.handle(buffer: buffer, level: level) }
+                // Handed to the main actor and not touched here again.
+                nonisolated(unsafe) let heard = buffer
+                Task { @MainActor in self.handle(buffer: heard, level: level) }
             }
             do { try engine.start() } catch { self.error = error.localizedDescription; return }
             isOn = true
@@ -78,7 +81,7 @@ final class HandsFreeListener {
         if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
         self.request = request
         latest = ""
-        task = recognizer.recognitionTask(with: request) { [weak self] result, _ in
+        task = recognizer.recognitionTask(with: request) { @Sendable [weak self] result, _ in
             guard let text = result?.bestTranscription.formattedString else { return }
             Task { @MainActor in self?.latest = text }
         }
@@ -107,11 +110,11 @@ final class HandsFreeListener {
         }
     }
 
-    private static func speechAllowed() async -> Bool {
+    nonisolated private static func speechAllowed() async -> Bool {
         await withCheckedContinuation { c in SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0 == .authorized) } }
     }
 
-    private static func micAllowed() async -> Bool {
+    nonisolated private static func micAllowed() async -> Bool {
         await withCheckedContinuation { c in AVCaptureDevice.requestAccess(for: .audio) { c.resume(returning: $0) } }
     }
 }

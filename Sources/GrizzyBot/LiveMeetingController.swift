@@ -88,7 +88,7 @@ final class LiveMeetingController: LiveMeetingHandling {
 
         let engine = AVAudioEngine()
         let input = engine.inputNode
-        input.installTap(onBus: 0, bufferSize: 2048, format: input.outputFormat(forBus: 0)) { buffer, _ in micStream.append(buffer) }
+        input.installTap(onBus: 0, bufferSize: 2048, format: input.outputFormat(forBus: 0)) { @Sendable buffer, _ in micStream.append(buffer) }
         do { try engine.start() } catch { return fail("The microphone could not start: \(error.localizedDescription)") }
         self.engine = engine
 
@@ -136,11 +136,11 @@ final class LiveMeetingController: LiveMeetingHandling {
         active = nil
     }
 
-    private static func authorizeSpeech() async -> Bool {
+    nonisolated private static func authorizeSpeech() async -> Bool {
         await withCheckedContinuation { c in SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0 == .authorized) } }
     }
 
-    private static func authorizeMic() async -> Bool {
+    nonisolated private static func authorizeMic() async -> Bool {
         await withCheckedContinuation { c in AVCaptureDevice.requestAccess(for: .audio) { c.resume(returning: $0) } }
     }
 }

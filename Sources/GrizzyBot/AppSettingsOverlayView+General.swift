@@ -336,6 +336,13 @@ extension AppSettingsOverlayView {
     @ViewBuilder
     var voiceSection: some View {
         settingsCard(
+            title: "Dictation",
+            subtitle: "How the microphone button turns speech into text. Voice calls and hands-free always use Apple speech recognition."
+        ) {
+            WhisperSettingsView()
+        }
+
+        settingsCard(
             title: "Hands-free",
             subtitle: "Say this phrase, then your request. Used by the ear button in the chat bar."
         ) {
