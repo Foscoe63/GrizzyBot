@@ -83,6 +83,8 @@ public struct Bot: Codable, Sendable, Hashable, Identifiable {
     public var fallbackModels: [ModelChoice] = []
     /// A small, cheap or local model for short conversational turns. Nil sends every turn to the main model.
     public var lightModel: ModelChoice?
+    /// "low", "medium" or "high" for Anthropic models; "" uses the model's default.
+    public var reasoningEffort: String = ""
     /// Narrow "always allow" approvals: a tool plus the command/path/host the person actually approved.
     public var allowRules: [AllowRule] = []
     /// Chief of Staff only: send a message to the clearly best-suited bot instead of answering it.
@@ -185,7 +187,7 @@ public struct Bot: Codable, Sendable, Hashable, Identifiable {
         case pinned, hidden, unread, autoApprove, shellNetwork, reviewApprovals, speakReplies, notifications, chiefOfStaff, managedDepartments
         case computerMode, modelProvider, modelId, tasks, activeTaskId, alwaysAllowTools
         case enabledTools, enabledSkills, visibility, runtime, aguiURL, enabledComponents, workingFolder, grantedFolderIds, desktopFolderIds, desktopFolderModes, desktopNoNetwork, goal, goalState
-        case fallbackModels, lightModel, allowRules, autoDispatch, dispatchable, toolSelection, category
+        case fallbackModels, lightModel, reasoningEffort, allowRules, autoDispatch, dispatchable, toolSelection, category
     }
 
     public init(from decoder: Decoder) throws {
@@ -236,6 +238,7 @@ public struct Bot: Codable, Sendable, Hashable, Identifiable {
         avatarImageRev = try c.decodeIfPresent(Int.self, forKey: .avatarImageRev)
         fallbackModels = try c.decodeIfPresent([ModelChoice].self, forKey: .fallbackModels) ?? []
         lightModel = try c.decodeIfPresent(ModelChoice.self, forKey: .lightModel)
+        reasoningEffort = try c.decodeIfPresent(String.self, forKey: .reasoningEffort) ?? ""
         allowRules = try c.decodeIfPresent([AllowRule].self, forKey: .allowRules) ?? []
         autoDispatch = try c.decodeIfPresent(Bool.self, forKey: .autoDispatch) ?? false
         dispatchable = try c.decodeIfPresent(Bool.self, forKey: .dispatchable) ?? true

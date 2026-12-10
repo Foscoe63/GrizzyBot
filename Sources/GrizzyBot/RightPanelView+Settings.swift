@@ -125,6 +125,27 @@ extension RightPanelView {
                     .foregroundStyle(Theme.textMuted)
                     .padding(.top, 6)
 
+                Text("Reasoning effort")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(.top, 16)
+                Picker("Reasoning effort", selection: Binding(
+                    get: { bot.reasoningEffort },
+                    set: { store.setBotReasoningEffort(bot.id, $0) }
+                )) {
+                    Text("Default").tag("")
+                    Text("Low").tag("low")
+                    Text("Medium").tag("medium")
+                    Text("High").tag("high")
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .padding(.top, 8)
+                Text("Claude 4.6 and later on the Anthropic provider. Higher thinks longer and costs more; other models ignore it.")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(Theme.textMuted)
+                    .padding(.top, 6)
+
                 Text("Light model")
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)

@@ -42,7 +42,9 @@ extension AppStore {
                   !(endpoint.provider == primary.provider && endpoint.model == primary.model)
             else { continue }
             let client: any ChatCompleting = chatCompleter ?? Self.defaultClient(for: choice.provider)
-            out.append(ModelFallback(endpoint: endpoint, client: client))
+            var withEffort = endpoint
+            withEffort.effort = bot.reasoningEffort
+            out.append(ModelFallback(endpoint: withEffort, client: client))
         }
         return out
     }
@@ -55,6 +57,13 @@ extension AppStore {
         case .workspaceDefault: bots[idx].lightModel = nil
         case .catalog(let provider, let modelId, _): bots[idx].lightModel = ModelChoice(provider: provider, modelId: modelId)
         }
+        bots[idx].updatedAt = .now
+        save()
+    }
+
+    public func setBotReasoningEffort(_ botId: String, _ effort: String) {
+        guard let idx = bots.firstIndex(where: { $0.id == botId }) else { return }
+        bots[idx].reasoningEffort = ["low", "medium", "high"].contains(effort) ? effort : ""
         bots[idx].updatedAt = .now
         save()
     }

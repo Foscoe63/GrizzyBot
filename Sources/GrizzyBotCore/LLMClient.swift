@@ -145,6 +145,9 @@ public struct ModelEndpoint: Sendable, Equatable {
     public var apiKey: String
     public var style: LLMAPIStyle
     public var extraHeaders: [String: String]
+    /// The bot's reasoning effort ("low", "medium", "high"); "" leaves the model's own default.
+    /// Sent only to Anthropic models that accept it.
+    public var effort: String = ""
 
     public init(
         provider: String,

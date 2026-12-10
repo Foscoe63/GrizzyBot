@@ -490,7 +490,10 @@ extension AppStore {
         for inherited in inheritedTaint.removeValue(forKey: botId) ?? [] { taint.mark(tool: inherited) }
 
         do {
-            let endpoint = try await resolveEndpoint(provider: provider, modelId: selectedModel)
+            var resolved = try await resolveEndpoint(provider: provider, modelId: selectedModel)
+            // A short turn routed to the light model stays quick.
+            if !route.isLight { resolved.effort = bot.reasoningEffort }
+            let endpoint = resolved
             let fallbacks = await resolveFallbacks(for: bot, excluding: endpoint)
             let progressId = progressMsg.id
             let stallMs = max(0, appConfig.agentStallTimeoutMs)

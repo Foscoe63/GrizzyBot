@@ -428,8 +428,8 @@ public struct BotHomeStore: Sendable {
         handle.started(pid: pid)
         let childPid = pid
 
-        let stdout = ShellOutputBuffer(limit: 1_000_000)
-        let stderr = ShellOutputBuffer(limit: 1_000_000)
+        let stdout = ShellOutputBuffer(limit: 20_000)
+        let stderr = ShellOutputBuffer(limit: 8_000)
         let readers = DispatchGroup()
         let exited = ExitFlag()
         for (fd, buffer) in [(outFds[0], stdout), (errFds[0], stderr)] {
@@ -473,8 +473,8 @@ public struct BotHomeStore: Sendable {
         }
         return ShellResult(
             exitCode: exitCode,
-            stdout: String(stdout.string.prefix(20_000)),
-            stderr: String(stderr.string.prefix(8_000)),
+            stdout: stdout.string,
+            stderr: stderr.string,
             timedOut: timedOut
         )
     }
@@ -699,21 +699,45 @@ private final class ExitFlag: @unchecked Sendable {
     }
 }
 
-/// Collects up to `limit` bytes from a pipe, discarding the rest so the writer never blocks.
-// @unchecked Sendable: `data` is guarded by `lock`; `limit` is immutable.
-private final class ShellOutputBuffer: @unchecked Sendable {
+/// Collects up to `limit` bytes from a pipe so the writer never blocks. Past the limit the middle is
+/// dropped: errors and test summaries come last, so the end is kept along with the start.
+// @unchecked Sendable: `head` and `tail` are guarded by `lock`; `limit` is immutable.
+final class ShellOutputBuffer: @unchecked Sendable {
     private let lock = NSLock()
-    private var data = Data()
+    private var head = Data()
+    private var tail = Data()
+    private var dropped = false
     private let limit: Int
 
     init(limit: Int) { self.limit = limit }
 
+    private var headLimit: Int { limit * 3 / 10 }
+
     var string: String {
         lock.lock(); defer { lock.unlock() }
-        return String(decoding: data, as: UTF8.self)
+        let tailLimit = limit - headLimit
+        guard dropped else { return String(decoding: head + tail.suffix(tailLimit), as: UTF8.self) }
+        // The notice counts against the limit.
+        let notice = "\n...[output truncated: the middle is left out]...\n"
+        return String(decoding: head, as: UTF8.self)
+            + notice
+            + String(decoding: tail.suffix(max(0, tailLimit - notice.utf8.count)), as: UTF8.self)
     }
 
-    func drain(fd: Int32, exited: ExitFlag) {
+    func append(_ chunk: Data) {
+        lock.lock(); defer { lock.unlock() }
+        let room = max(0, headLimit - head.count)
+        head.append(chunk.prefix(room))
+        tail.append(chunk.dropFirst(room))
+        let tailLimit = limit - headLimit
+        if tail.count > tailLimit {
+            dropped = true
+            // Trimmed in batches, so a chatty command does not copy the buffer on every read.
+            if tail.count > tailLimit * 2 { tail = Data(tail.suffix(tailLimit)) }
+        }
+    }
+
+    fileprivate func drain(fd: Int32, exited: ExitFlag) {
         var chunk = [UInt8](repeating: 0, count: 65_536)
         while true {
             var pfd = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
@@ -732,9 +756,7 @@ private final class ShellOutputBuffer: @unchecked Sendable {
                 return
             }
             if n == 0 { return }
-            lock.lock()
-            if data.count < limit { data.append(chunk, count: min(n, limit - data.count)) }
-            lock.unlock()
+            append(Data(chunk[0..<n]))
         }
     }
 }
