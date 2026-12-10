@@ -2,6 +2,13 @@
 
 User-visible changes, newest first. The current version lives in `project.yml`.
 
+## 0.21.0 — Better computer use, reasoning effort
+
+- **Computer use is more reliable.** Key presses and typing are fixed, drag and zoom are new, and a bot can no longer act on GrizzyBot's own window.
+- **Reasoning effort per bot.** Choose Default, Low, Medium or High under Models in a bot's settings. It applies to Claude 4.6 and later on the Anthropic provider.
+- **Current Claude models** are listed for the Anthropic provider: Sonnet 5.5, Opus 5.5, Haiku 5.5 and Fable 5.2.
+- **Long command output keeps its end.** Errors and test summaries are no longer cut off; the middle is left out instead.
+
 ## 0.20.0 — Mac apps, listening to calls, typed workflows
 
 - **Listen to a call: `/meeting join <link>`.** After a consent prompt, GrizzyBot opens the Meet, Teams, Zoom or Jitsi link on this Mac and transcribes your microphone and the call's audio (speech is recognised on the Mac where macOS allows). `/meeting status` shows progress, `/meeting stop` (or 3 hours) ends it and turns the transcript into meeting notes. It does not join as a participant, and the call's audio needs Screen & System Audio Recording access; without it only your microphone is heard.
