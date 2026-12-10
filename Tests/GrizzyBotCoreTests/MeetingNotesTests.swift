@@ -15,7 +15,7 @@ struct MeetingNotesTests {
         #expect(MeetingLink.detect(in: "https://acme.zoom.us/j/123456789?pwd=x")?.provider == .zoom)
         #expect(MeetingLink.detect(in: "https://example.com/meet") == nil)
         #expect(MeetingLink.detect(in: "https://meet.google.com/lookup")?.provider == nil)
-        #expect(MeetingLink.detect(in: "https://meet.google.com/abc-defg-hij")!.explanation.contains("can't join"))
+        #expect(MeetingLink.detect(in: "https://meet.google.com/abc-defg-hij")!.explanation.contains("`/meeting join https://meet.google.com/abc-defg-hij`"))
     }
 
     @Test("a WebVTT export is reduced to speaker lines")
@@ -186,7 +186,7 @@ struct MeetingNotesBotTests {
         await w.store.waitForActiveRuns()
         #expect(client.calls(for: "Scribe") == 0)
         let reply = w.store.threads[w.bot.id]?.messages.last?.firstText ?? ""
-        #expect(reply.contains("can't join"))
+        #expect(reply.contains("can't sit in the call") && reply.contains("/meeting join"))
     }
 
     @Test("/meeting asks you to turn the tool on when the bot lacks it")
