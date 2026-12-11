@@ -21,8 +21,8 @@ Merged into `main` in all three apps, built, signed with Developer ID and instal
 
 **Open:**
 1. CI after the merges (checked 2026-12-11): GrizzyBot and GrizzyCode passed. SwiftOpenWork failed three times and was fixed in its PR #125 (`ebd7b84`), which passed both on the PR and on `main`.
-2. Nobody has dictated through a real microphone in any app. Only generated English and Spanish clips were transcribed, with the Base model.
-3. The new installed apps are **not notarized**, and versions were not bumped; `CHANGELOG.md` and READMEs do not mention Whisper. Previous apps are in the Trash as `<Name>-before-whisper.app`; SwiftOpenWork was reinstalled on 2026-12-11 with the #125 fix (previous copy: `SwiftOpenWork-before-output-fix.app`).
+2. Dictation with a real microphone: tried in all three apps on 2026-12-11 and works well.
+3. **Release prepared, not published:** GrizzyBot 0.22.0, SwiftOpenWork 1.21.0, GrizzyCode 0.13.0, on `release/whisper` branches. Notarized builds are installed in `/Applications` (previous copies in the Trash as `<Name>-before-release.app`). Upload files: `GrizzyBot/build/release/GrizzyBot-0.22.0.dmg`, `SwiftOpenWork/build/release/SwiftOpenWork.zip`, `GrizzyCode/dist/GrizzyCode-0.13.0-arm64.dmg` and `-arm64-mac.zip`. The `GrizzyBot-notary` keychain profile notarized all three. Tags so far: `0.21.0`, `1.20.0`, `v0.12.0` (same style next).
 4. `swift build` / `swift test` fail here resolving `mlx-swift-lm` ("declares no traits"), so the root `Package.resolved` lacks WhisperKit. Build with Xcode.
 5. `./Scripts/make-app.sh` failed here: with `GRIZZYBOT_DEVELOPMENT_TEAM` set, a signing-style conflict; without it, an arm64-only binary. Workaround used: `xcodebuild` Release with `-destination 'generic/platform=macOS' ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO`, then sign frameworks, routine agent and app (`GrizzyBot.NoiCloud.entitlements`) by hand.
 6. A natural on-device **reading** voice (FluidAudio: Kokoro or PocketTTS, rough estimate 4–6 days) was discussed, not started.

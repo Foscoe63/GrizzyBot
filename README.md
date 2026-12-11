@@ -57,6 +57,10 @@
 
 ## 🆕 What's new
 
+### 0.22.0 — Whisper dictation
+
+- **Optional on-device Whisper dictation** for the chat microphone (Settings → Voice → Dictation), plus microphone crash and voice call fixes.
+
 ### 0.19.6 — Newer MLX engine
 
 - **Local MLX models use MLX 0.32/0.33**, with upstream fixes for GPU-engine crashes seen on macOS 27.
