@@ -6,7 +6,11 @@ name: UI tests
 on:
   push:
     branches: [main]
+    # Notes and screenshots only. Markdown elsewhere (skills, resources) ships in the app and still runs.
+    paths-ignore: ['*.md', 'Docs/**']
   pull_request:
+    # Notes and screenshots only. Markdown elsewhere (skills, resources) ships in the app and still runs.
+    paths-ignore: ['*.md', 'Docs/**']
   workflow_dispatch:
 
 jobs:
