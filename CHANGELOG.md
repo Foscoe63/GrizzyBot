@@ -2,6 +2,12 @@
 
 User-visible changes, newest first. The current version lives in `project.yml`.
 
+## 0.22.0 — Whisper dictation
+
+- **Dictate with Whisper.** An optional on-device engine for the chat microphone button. Turn it on and download a model under Settings → Voice → Dictation. Audio stays on this Mac. Voice calls, hands-free and meetings still use Apple recognition.
+- **The microphone no longer crashes the app** when macOS answers a permission request or delivers audio.
+- **Voice calls wait for ElevenLabs.** A call no longer starts listening while a reply is still downloading.
+
 ## 0.21.0 — Better computer use, reasoning effort
 
 - **Computer use is more reliable.** Key presses and typing are fixed, drag and zoom are new, and a bot can no longer act on GrizzyBot's own window.
