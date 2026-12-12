@@ -194,7 +194,11 @@ struct McpServersToolsBlock: View {
     var onEdit: ((McpServer) -> Void)?
     var onDelete: ((McpServer) -> Void)?
 
-    @State private var expandedIds: Set<String> = []
+    @AppStorage("settings.mcpExpandedServers") private var expandedRaw = ""
+    private var expandedIds: Set<String> {
+        get { Set(expandedRaw.split(separator: "\u{1F}").map(String.init)) }
+        nonmutating set { expandedRaw = newValue.sorted().joined(separator: "\u{1F}") }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -451,7 +455,11 @@ struct GroupedBuiltinToolsList: View {
     @Environment(AppStore.self) private var store
     var scope: McpToolScope
 
-    @State private var expanded: Set<AgentToolGroup> = [.files]
+    @AppStorage("settings.builtinToolGroupsOpen") private var expandedRaw = "files"
+    private var expanded: Set<AgentToolGroup> {
+        get { Set(expandedRaw.split(separator: ",").compactMap { AgentToolGroup(rawValue: String($0)) }) }
+        nonmutating set { expandedRaw = newValue.map(\.rawValue).sorted().joined(separator: ",") }
+    }
 
     private var tools: [AgentToolDefinition] {
         store.knownToolDefinitions.filter { $0.kind != .mcp && !AgentToolCatalog.unswitchedIds.contains($0.id) }

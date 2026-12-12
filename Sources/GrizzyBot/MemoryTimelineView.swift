@@ -5,7 +5,7 @@ import SwiftUI
 struct MemoryTimelineView: View {
     @Environment(AppStore.self) private var store
     let botId: String
-    @State private var expanded = false
+    @AppStorage("botSettings.memoryTimelineExpanded") private var expanded = false
 
     var body: some View {
         let items = store.memoryItems(botId: botId)

@@ -12,7 +12,7 @@ struct AppSettingsOverlayView: View {
     @State var composioApi = ""
     @State var googleClientId = ""
     @State var googleClientSecret = ""
-    @State var googleSetupExpanded = false
+    @AppStorage("appSettings.googleSetupExpanded") var googleSetupExpanded = false
     @State var boxToken = ""
     @State var braveSearchKey = ""
     @State var ttsKey = ""
