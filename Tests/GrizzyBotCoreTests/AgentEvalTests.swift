@@ -2,6 +2,14 @@ import Foundation
 import GrizzyBotCore
 import Testing
 
+/// Collects tool names from concurrent tool calls.
+private final class LockedNames: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: [String] = []
+    func append(_ name: String) { lock.lock(); storage.append(name); lock.unlock() }
+    var names: [String] { lock.lock(); defer { lock.unlock() }; return storage }
+}
+
 @Suite("Memory and diffs")
 struct MemoryDiffTests {
     @Test("search_memory ranks overlapping lines")
@@ -87,16 +95,16 @@ struct AgentEvalTests {
             ]),
             ChatCompletionResponse(text: "otters are mammals"),
         ])
-        let seen = QueueChatClient([])
+        // The loop runs both tool calls concurrently, so the callback must not mutate shared state unguarded.
+        let seen = LockedNames()
         let result = try await AgentLoop.run(
             client: client,
             request: AgentLoopRequest(endpoint: endpoint(), botName: "Scout", prompt: "research otters", tools: [])
         ) { name, _ in
-            seen.lastToolName += name + ","
+            seen.append(name)
             return AgentToolCallResult(output: name)
         }
-        #expect(seen.lastToolName.contains("web_search"))
-        #expect(seen.lastToolName.contains("web_fetch"))
+        #expect(Set(seen.names) == ["web_search", "web_fetch"])
         #expect(result.text.contains("otters"))
     }
 
