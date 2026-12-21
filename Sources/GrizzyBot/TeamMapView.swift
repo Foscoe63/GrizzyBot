@@ -54,7 +54,7 @@ struct TeamMapView: View {
                 composer.padding(.bottom, 20).padding(.horizontal, 16)
             }
         }
-        .background(Theme.bgMain)
+        .themePageBackground(Theme.bgMain)
         .sheet(isPresented: $creating) { departmentSheet(title: "New department", text: $newName, confirm: "Create") {
             if store.createDepartment(newName) { creating = false } else { sheetError = "That name is taken or empty." }
         } }

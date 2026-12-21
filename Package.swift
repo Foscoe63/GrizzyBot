@@ -61,6 +61,10 @@ let package = Package(
                 // processed, so the directory name survives into the bundle —
                 // ArtifactSchemeHandler looks them up by subdirectory.
                 .copy("Resources/ArtifactRuntime"),
+                // Theme backdrop images. Copied, not processed, so the
+                // directory name survives into the bundle — ThemeBackdrop
+                // looks them up by subdirectory.
+                .copy("Resources/Themes"),
             ]
         ),
         .testTarget(

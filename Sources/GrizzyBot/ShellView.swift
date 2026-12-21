@@ -4,6 +4,8 @@ import SwiftUI
 
 struct ShellView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeBackdrop) private var backdrop
+    @Environment(\.themePalette) private var palette
     @State private var heartbeatTask: Task<Void, Never>?
     @AppStorage("grizzy.rightPanelWidth") private var persistedPanelWidth: Double = 400
     @State private var livePanelWidth: CGFloat = 400
@@ -23,6 +25,14 @@ struct ShellView: View {
 
     var body: some View {
         ZStack {
+            if let backdrop {
+                ThemeBackdropView(
+                    backdrop: backdrop,
+                    isDark: palette.isDark,
+                    isWorking: store.activeBotId.map { store.isRunActive(botId: $0) } ?? false,
+                    pageColor: Theme.bgApp
+                )
+            }
             HStack(spacing: 0) {
                 SidebarView()
                     .frame(width: 316)
@@ -42,7 +52,7 @@ struct ShellView: View {
                 }
                 .frame(minWidth: 260, maxWidth: .infinity, maxHeight: .infinity)
                 .layoutPriority(0)
-                .background(Theme.bgMain)
+                .themePageBackground(Theme.bgMain)
 
                 if store.panel != nil {
                     rightPanelChrome
@@ -74,7 +84,7 @@ struct ShellView: View {
                     .zIndex(41)
             }
         }
-        .background(Theme.bgApp)
+        .themePageBackground(Theme.bgApp)
         .focusable()
         .onKeyPress(.escape) {
             if store.computerOpen {
@@ -189,7 +199,7 @@ struct ShellView: View {
                 .padding(.leading, Self.resizeHandleWidth)
                 .frame(width: livePanelWidth, alignment: .leading)
                 .frame(maxHeight: .infinity)
-                .background(Theme.bgRightPanel)
+                .themePaneBackground(Theme.bgRightPanel)
                 .clipped()
                 .environment(\.rightPanelResizing, isPanelResizing)
 

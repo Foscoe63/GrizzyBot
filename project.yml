@@ -165,6 +165,12 @@ targets:
       - path: Sources/GrizzyBot/Resources/ArtifactRuntime
         type: folder
         buildPhase: resources
+      # Theme backdrop images. Copied as a folder reference so the Themes
+      # directory name survives into the bundle — ThemeBackdrop looks the
+      # files up by subdirectory.
+      - path: Sources/GrizzyBot/Resources/Themes
+        type: folder
+        buildPhase: resources
       - path: Sources/GrizzyBotRoutineAgent/com.grizzybot.routine-agent.plist
         buildPhase:
           copyFiles:

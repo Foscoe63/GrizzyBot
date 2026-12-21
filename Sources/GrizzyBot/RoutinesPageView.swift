@@ -34,7 +34,7 @@ struct RoutinesPageView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.bgMain)
+        .themePageBackground(Theme.bgMain)
         .sheet(item: $selectedRoutine) { routine in
             RoutineDetailsSheet(routine: routine)
         }

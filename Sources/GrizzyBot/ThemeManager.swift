@@ -13,6 +13,11 @@ final class ThemeManager {
         ThemePresets.preset(id: activePresetId)
     }
 
+    /// The picture behind the app for the active theme, if it ships one.
+    var backdrop: ThemeBackdrop? {
+        activePreset?.backdrop
+    }
+
     var preferredColorScheme: ColorScheme? {
         switch appearanceMode {
         case .system: return nil
@@ -104,6 +109,7 @@ struct ThemePaletteProvider<Content: View>: View {
         let _ = { ThemeBridge.palette = themeManager.palette }()
         content()
             .environment(\.themePalette, themeManager.palette)
+            .environment(\.themeBackdrop, themeManager.backdrop)
             .preferredColorScheme(themeManager.preferredColorScheme)
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 themeManager.handleSystemAppearanceChange()

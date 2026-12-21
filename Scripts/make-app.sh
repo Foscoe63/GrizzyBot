@@ -129,6 +129,11 @@ for runtime in react.js react-dom.js babel.js mermaid.js tailwind.js; do
     || fail "$runtime missing — HTML, SVG, diagram and React artifacts would render blank"
 done
 
+# Theme backdrop images, resolved from Contents/Resources/Themes by
+# ThemeBackdrop. Without them Noir Gold loses its background picture.
+[[ -s "$APP/Contents/Resources/Themes/noir-gold-background.webp" ]] \
+  || fail "noir-gold-background.webp missing — the Noir Gold theme would lose its background"
+
 [[ -x "$APP/Contents/MacOS/GrizzyBotRoutineAgent" ]] \
   || fail "the routine agent is not embedded — background routines would not run"
 

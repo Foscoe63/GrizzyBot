@@ -237,7 +237,7 @@ struct SidebarView: View {
                 .padding(.horizontal, 18)
                 .padding(.vertical, 14)
         }
-        .background(Theme.bgSidebar)
+        .themePaneBackground(Theme.bgSidebar)
         .overlay(alignment: .trailing) {
             Rectangle().fill(Theme.borderSidebar).frame(width: 1)
         }

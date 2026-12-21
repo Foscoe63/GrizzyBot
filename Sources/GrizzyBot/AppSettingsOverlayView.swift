@@ -45,7 +45,7 @@ struct AppSettingsOverlayView: View {
             content
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.bgMain)
+        .themePageBackground(Theme.bgMain)
         .accessibilityIdentifier(OverlayA11y.settings)
         .accessibilityElement(children: .contain)
         .onAppear(perform: load)
@@ -124,7 +124,7 @@ struct AppSettingsOverlayView: View {
         .padding(.bottom, 12)
         .frame(width: 240)
         .frame(maxHeight: .infinity)
-        .background(Theme.bgSidebar)
+        .themePaneBackground(Theme.bgSidebar)
         .overlay(alignment: .trailing) {
             Rectangle().fill(Theme.borderMainHdr).frame(width: 1)
         }

@@ -8,6 +8,8 @@ struct ThemePreset: Identifiable, Sendable, Hashable {
     var colors: OsaurusThemeColors
     /// When true, applying this preset only sets appearance mode (System card).
     var isSystem: Bool
+    /// An optional picture drawn behind the app (Reasonix `background` block).
+    var backdrop: ThemeBackdrop?
 
     init(
         id: String,
@@ -15,7 +17,8 @@ struct ThemePreset: Identifiable, Sendable, Hashable {
         author: String = "Osaurus",
         isDark: Bool,
         colors: OsaurusThemeColors,
-        isSystem: Bool = false
+        isSystem: Bool = false,
+        backdrop: ThemeBackdrop? = nil
     ) {
         self.id = id
         self.name = name
@@ -23,6 +26,7 @@ struct ThemePreset: Identifiable, Sendable, Hashable {
         self.isDark = isDark
         self.colors = colors
         self.isSystem = isSystem
+        self.backdrop = backdrop
     }
 }
 
@@ -365,6 +369,15 @@ enum ThemePresets {
             inputBorder: "#463B27",
             codeBlockBackground: "#110E0C",
             placeholderText: "#968C6E"
+        ),
+        backdrop: ThemeBackdrop(
+            resource: "noir-gold-background",
+            focusX: 0.73,
+            focusY: 0.43,
+            homeOpacity: 0.94,
+            taskOpacity: 0.18,
+            overlayStrength: 0.74,
+            paneOpacity: 0.5
         )
     )
 
