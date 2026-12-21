@@ -1,5 +1,5 @@
 {
-  "originHash" : "a253596571422d4e882bcc893a56dada464644191b84b58eef840c7408f8d58e",
+  "originHash" : "2dab84ebbf800fedea16ab750f86cccb097c031293a31d189100aee7c31bc0e5",
   "pins" : [
     {
       "identity" : "argmax-oss-swift",
@@ -49,7 +49,7 @@
     {
       "identity" : "swift-argument-parser",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-argument-parser.git",
+      "location" : "https://github.com/apple/swift-argument-parser",
       "state" : {
         "revision" : "6a52f3251125d74daf04fcbd5e6f08a75d074382",
         "version" : "1.8.2"
@@ -132,8 +132,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ibireme/yyjson.git",
       "state" : {
-        "revision" : "8b4a38dc994a110abaec8a400615567bd996105f",
-        "version" : "0.12.0"
+        "revision" : "6447536015f3d600f3d65323b10976103b337ca7",
+        "version" : "0.13.0"
       }
     }
   ],
