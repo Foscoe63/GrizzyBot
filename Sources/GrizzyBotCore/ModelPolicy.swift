@@ -49,6 +49,32 @@ public enum ModelRouter {
     }
 }
 
+extension ModelRouter {
+    /// Recent runs needed before a model's record counts, and the failure share that sends work elsewhere.
+    public static let measuredMinRuns = 5
+    public static let measuredWindow = 20
+    public static let measuredFailureShare = 0.4
+
+    /// Overrides a "light" verdict when the bot's own light model has been failing lately.
+    /// Only failures of runs that actually used that model count; older records without outcomes are ignored.
+    public static func chooseMeasured(
+        verdict: Verdict,
+        light: ModelChoice?,
+        botId: String,
+        usage: [UsageRecord]
+    ) -> Verdict {
+        guard verdict.isLight, let light else { return verdict }
+        let recent = usage
+            .filter { $0.botId == botId && $0.provider == light.provider && $0.model == light.modelId && $0.failed != nil }
+            .sorted { $0.createdAt > $1.createdAt }
+            .prefix(measuredWindow)
+        guard recent.count >= measuredMinRuns else { return verdict }
+        let failures = recent.filter { $0.failed == true }.count
+        guard Double(failures) / Double(recent.count) >= measuredFailureShare else { return verdict }
+        return .full(reason: "light model failed \(failures) of its last \(recent.count) runs")
+    }
+}
+
 /// Which failures should send the run to the next model in the fallback chain.
 public enum ModelFailover {
     public static func shouldFailover(_ error: Error) -> Bool {

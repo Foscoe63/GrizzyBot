@@ -349,11 +349,16 @@ extension AppStore {
             selectedModel = providerSettings.modelId ?? selectedModel
         }
         // Short, conversational turns go to the bot's light model when it has one; the reply says so.
-        let route = ModelRouter.route(
-            prompt: prompt,
-            hasImage: promptImageJPEGBase64?.isEmpty == false,
-            isCommand: prompt.trimmingCharacters(in: .whitespaces).hasPrefix("/"),
-            hasLightModel: bot.lightModel != nil
+        let route = ModelRouter.chooseMeasured(
+            verdict: ModelRouter.route(
+                prompt: prompt,
+                hasImage: promptImageJPEGBase64?.isEmpty == false,
+                isCommand: prompt.trimmingCharacters(in: .whitespaces).hasPrefix("/"),
+                hasLightModel: bot.lightModel != nil
+            ),
+            light: bot.lightModel,
+            botId: botId,
+            usage: usage
         )
         var routedNote: String?
         if route.isLight, let light = bot.lightModel {
@@ -803,7 +808,8 @@ extension AppStore {
                 inputTokens: inputTokens,
                 outputTokens: outputTokens,
                 tokensSaved: tokensSaved > 0 ? tokensSaved : nil,
-                department: department(of: botId)
+                department: department(of: botId),
+                failed: failed
             )
         usage.append(finalUsage)
         let runCost = SpendCap.cost(of: finalUsage, settings: appConfig.spendCap)

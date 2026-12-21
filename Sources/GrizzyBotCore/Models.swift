@@ -793,6 +793,8 @@ public struct UsageRecord: Codable, Sendable, Hashable, Identifiable {
     /// The bot's department when the run was booked, so moving a bot later never rewrites its history.
     /// "" is General. Nil on records saved before departments were tracked.
     public var department: String?
+    /// Whether the run ended in failure. Nil on records saved before outcomes were tracked.
+    public var failed: Bool?
 
     public init(
         id: String,
@@ -805,8 +807,10 @@ public struct UsageRecord: Codable, Sendable, Hashable, Identifiable {
         outputTokens: Int,
         createdAt: Date = .now,
         tokensSaved: Int? = nil,
-        department: String? = nil
+        department: String? = nil,
+        failed: Bool? = nil
     ) {
+        self.failed = failed
         self.department = department
         self.tokensSaved = tokensSaved
         self.id = id
