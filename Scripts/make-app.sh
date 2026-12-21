@@ -69,7 +69,8 @@ xcodebuild \
   -project GrizzyBot.xcodeproj \
   -scheme GrizzyBot \
   -configuration Release \
-  -destination 'platform=macOS' \
+  -destination 'generic/platform=macOS' \
+  ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
   -derivedDataPath "$DERIVED" \
   -skipMacroValidation -skipPackagePluginValidation \
   ${SIGNING[@]+"${SIGNING[@]}"} \
