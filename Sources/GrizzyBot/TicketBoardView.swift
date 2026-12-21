@@ -39,7 +39,7 @@ struct TicketBoardView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .themePageBackground(Theme.bgMain)
+        .background(Theme.bgMain)
         .sheet(isPresented: $composing) { NewTicketSheet() }
         .sheet(item: Binding(get: { selectedId.map { TicketRef(id: $0) } }, set: { selectedId = $0?.id })) { ref in
             TicketDetailSheet(ticketId: ref.id)
