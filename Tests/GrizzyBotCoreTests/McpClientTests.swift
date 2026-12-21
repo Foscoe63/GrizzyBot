@@ -465,6 +465,38 @@ struct McpClientTests {
         #expect(path.hasPrefix("/opt/homebrew/bin") || path.hasPrefix("/Users/demo/.local/bin"))
     }
 
+    @Test("stdio environment is minimal and drops the app's secrets")
+    func stdioEnvIsScrubbed() {
+        let env = McpClient.stdioEnvironment(
+            userEnv: ["ANTHROPIC_API_KEY": "sk-server-side"],
+            processEnv: [
+                "PATH": "/usr/bin:/bin",
+                "HOME": "/Users/demo",
+                "OPENAI_API_KEY": "sk-from-the-app",
+                "XPC_SERVICE_NAME": "com.grizzybot",
+            ],
+            home: "/Users/demo"
+        )
+        #expect(env["ANTHROPIC_API_KEY"] == "sk-server-side")
+        #expect(env["OPENAI_API_KEY"] == nil)
+        #expect(env["XPC_SERVICE_NAME"] == nil)
+        #expect(env["HOME"] == "/Users/demo")
+        #expect(env["TMPDIR"] != nil)
+        #expect(env["LANG"] == "en_US.UTF-8")
+        #expect(env["PATH"] != nil)
+    }
+
+    @Test("stdio environment lets the server pin its own HOME")
+    func stdioEnvHomeOverride() {
+        let env = McpClient.stdioEnvironment(
+            userEnv: ["HOME": "/tmp/mcp-home"],
+            processEnv: ["HOME": "/Users/demo"],
+            home: "/Users/demo"
+        )
+        #expect(env["HOME"] == "/tmp/mcp-home")
+        #expect(env.count <= 6)
+    }
+
     @Test("stdio extract reads newline and Content-Length frames")
     func stdioFrames() {
         var newline = Data(#"{"jsonrpc":"2.0","id":1,"result":{"ok":true}}"#.utf8) + Data([0x0A])

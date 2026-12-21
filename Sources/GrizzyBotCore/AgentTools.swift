@@ -62,6 +62,8 @@ public struct McpServer: Codable, Sendable, Hashable, Identifiable {
     public var headers: [String: String]
     public var createdAt: Date
 
+
+    public var revision: String
     public init(
         id: String = Ids.new(),
         name: String,
@@ -71,7 +73,8 @@ public struct McpServer: Codable, Sendable, Hashable, Identifiable {
         env: [String: String] = [:],
         url: String = "",
         headers: [String: String] = [:],
-        createdAt: Date = .now
+        createdAt: Date = .now,
+        revision: String = McpClient.protocolVersion
     ) {
         self.id = id
         self.name = name
@@ -82,6 +85,7 @@ public struct McpServer: Codable, Sendable, Hashable, Identifiable {
         self.url = url
         self.headers = headers
         self.createdAt = createdAt
+        self.revision = revision
     }
 
     /// Stable tool id used in `enabledTools` / defaults.

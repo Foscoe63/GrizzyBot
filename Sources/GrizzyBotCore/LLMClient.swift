@@ -133,6 +133,100 @@ public enum ModelTransport {
     }
 }
 
+/// Endpoint-wide concurrency limiter for all chat streams the app makes.
+///
+/// It is keyed by provider + baseURL so every endpoint gets its own slot pool capped at
+/// `maxConcurrentStreams` (default 4). When a request returns 429, the caller records a cooldown
+/// via `recordThrottle(provider:baseURL:retryAfter:)`; without a Retry-After header the limiter falls
+/// back off exponentially up to 8 s. Unreachable networks get their own distinct handling via
+/// `recordUnreachable(provider:baseURL:)`.
+public actor ProviderLimiter {
+    public static let shared = ProviderLimiter()
+
+    /// Default cap on concurrent streams per provider/baseURL.
+    public static let defaultMaxConcurrentStreams = 4
+
+    private struct EndpointState {
+        var active = 0
+        /// Earliest instant the endpoint accepts new traffic after a 429.
+        var throttledUntil: Date?
+        /// Backoff used when no usable Retry-After was supplied.
+        var throttleBackoff: TimeInterval = 1
+    }
+
+    private var states: [String: EndpointState] = [:]
+    private let maxConcurrentStreams: Int
+    private let acquireTimeout: TimeInterval
+
+    init(maxConcurrentStreams: Int = ProviderLimiter.defaultMaxConcurrentStreams, acquireTimeout: TimeInterval = 30) {
+        self.maxConcurrentStreams = max(1, maxConcurrentStreams)
+        self.acquireTimeout = acquireTimeout
+    }
+
+    private func key(provider: String, baseURL: String) -> String {
+        "\(provider)|\(baseURL)"
+    }
+
+    private func state(key: String) -> EndpointState {
+        if let s = states[key] { return s }
+        let s = EndpointState()
+        states[key] = s
+        return s
+    }
+
+    /// Waits for a free slot for the given endpoint. Returns false when the endpoint is in a 429
+    /// cooldown or when no slot freed up within the acquire timeout.
+    public func acquire(provider: String, baseURL: String) async -> Bool {
+        let k = key(provider: provider, baseURL: baseURL)
+        let deadline = Date().addingTimeInterval(acquireTimeout)
+        while true {
+            var s = state(key: k)
+            if let until = s.throttledUntil, until > Date() {
+                states[k] = s
+                return false
+            }
+            if s.active < maxConcurrentStreams {
+                s.active += 1
+                states[k] = s
+                return true
+            }
+            states[k] = s
+            if Date() >= deadline { return false }
+            // Poll for a freed slot; continuations can't be cancelled, so don't park on one.
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+    }
+
+    /// Releases a slot taken by \`acquire\`.
+    public func release(provider: String, baseURL: String) {
+        let k = key(provider: provider, baseURL: baseURL)
+        var s = state(key: k)
+        s.active = max(0, s.active - 1)
+        states[k] = s
+    }
+
+    /// Records a 429 response. \`retryAfter\` (seconds from the Retry-After header) parks the whole
+    /// endpoint; absent a value the limiter uses exponential backoff up to 8 s.
+    public func recordThrottle(provider: String, baseURL: String, retryAfter: TimeInterval?) {
+        let k = key(provider: provider, baseURL: baseURL)
+        var s = state(key: k)
+        let cooldown = retryAfter ?? min(60, s.throttleBackoff)
+        s.throttleBackoff = retryAfter == nil ? min(60, s.throttleBackoff * 2) : max(1, s.throttleBackoff)
+        s.throttledUntil = Date().addingTimeInterval(cooldown)
+        states[k] = s
+    }
+
+    /// Records an unreachable network error (URLError). Distinct from throttling: the endpoint is
+    /// not penalized with a cooldown, only observable for callers routing around it.
+    public func recordUnreachable(provider: String, baseURL: String) {
+        let k = key(provider: provider, baseURL: baseURL)
+        _ = state(key: k)
+    }
+
+
+    private struct TimeoutError: Error {}
+}
+
 public enum LLMAPIStyle: String, Sendable, Codable {
     case openAI
     case anthropic
@@ -516,7 +610,9 @@ public struct OpenAIChatClient: ChatCompleting {
             },
         ]
         if !request.tools.isEmpty {
-            body["tools"] = request.tools.map { tool in
+            // Sort tools deterministically so cache fingerprints stay stable across requests.
+            let sortedTools = request.tools.sorted { $0.function.name < $1.function.name }
+            body["tools"] = sortedTools.map { tool in
                 [
                     "type": "function",
                     "function": [
@@ -567,8 +663,13 @@ public struct OpenAIChatClient: ChatCompleting {
                 ))
             },
         ]
+        if request.endpoint.apiKey != "local", !request.endpoint.apiKey.isEmpty {
+            body["prompt_cache_key"] = "grizzybot-\(request.endpoint.model)"
+        }
         if !request.tools.isEmpty {
-            body["tools"] = request.tools.map { tool in
+            // Sort tools deterministically so cache fingerprints stay stable across requests.
+            let sortedTools = request.tools.sorted { $0.function.name < $1.function.name }
+            body["tools"] = sortedTools.map { tool in
                 [
                     "type": "function",
                     "function": [

@@ -20,7 +20,141 @@ public struct Checkpoint: Codable, Sendable, Equatable, Identifiable {
     public var entries: [Entry]
 }
 
+// MARK: - Per‑worker checkpoints
+
+/// A snapshot of a complete successful tool‑turn sequence for a single worker.
+public struct WorkerCheckpoint: Codable, Sendable, Equatable, Identifiable {
+    public let workerId: String
+    public let runId: String
+    public let assignment: String
+    public let model: String
+    /// Hex‑encoded hash of the permissions array; used as part of the storage path.
+    public let permissionsHash: String
+    public let workspaceRevision: String
+    /// Tool‑turn identifiers that completed successfully since the last checkpoint.
+    public let completedToolTurns: [String]
+    public let createdAt: Date
+
+    public var id: String { workerId }
+
+    public init(
+        workerId: String,
+        runId: String,
+        assignment: String,
+        model: String,
+        permissions: [String],
+        workspaceRevision: String,
+        completedToolTurns: [String],
+        createdAt: Date = .now
+    ) {
+        self.workerId = workerId
+        self.runId = runId
+        self.assignment = assignment
+        self.model = model
+        self.permissionsHash = Self.permissionsHash(permissions)
+        self.workspaceRevision = workspaceRevision
+        self.completedToolTurns = completedToolTurns
+        self.createdAt = createdAt
+    }
+
+    static func permissionsHash(_ permissions: [String]) -> String {
+        permissions.joined(separator: "/")
+    }
+}
+
+// MARK: - CheckpointStore extensions
+
 public enum CheckpointStore {
+    // --- Per‑worker checkpoint APIs ---
+
+    /// Record a successful tool‑turn sequence for a worker and return a unique checkpoint ID.
+    /// The checkpoint is scoped to `assignment`, `model`, `permissions`, and `workspaceRevision).
+    /// - Parameters:
+    ///   - workerId: Unique identifier for the worker instance.
+    ///   - runId: Identifier for the current run (often a UUID).
+    ///   - assignment: The task/assignment the worker is performing.
+    ///   - model: The model identifier used by the worker.
+    ///   - permissions: List of permission strings the worker has been granted.
+    ///   - workspaceRevision: Revision string of the workspace at the time of the checkpoint.
+    ///   - completedToolTurns: Array of tool‑turn IDs that completed successfully since the last checkpoint.
+    /// - Returns: The generated checkpoint ID (the workerId), or `nil` if the record could not be written.
+    @discardableResult
+    public static func recordWorkerCheckpoint(
+        workerId: String,
+        runId: String,
+        assignment: String,
+        model: String,
+        permissions: [String],
+        workspaceRevision: String,
+        completedToolTurns: [String]
+    ) -> String? {
+        let fm = FileManager.default
+        // Build a path scoped to the four scope fields.
+        let base = fm.homeDirectoryForCurrentUser.appendingPathComponent(".grizzybot", isDirectory: true)
+        let workerFolder = base.appendingPathComponent("workerCheckpoints")
+            .appendingPathComponent(assignment)
+            .appendingPathComponent(model)
+            .appendingPathComponent(WorkerCheckpoint.permissionsHash(permissions))
+            .appendingPathComponent(workspaceRevision)
+        try? fm.createDirectory(at: workerFolder, withIntermediateDirectories: true)
+
+        let checkpoint = WorkerCheckpoint(
+            workerId: workerId,
+            runId: runId,
+            assignment: assignment,
+            model: model,
+            permissions: permissions,
+            workspaceRevision: workspaceRevision,
+            completedToolTurns: completedToolTurns
+        )
+
+        let manifestURL = workerFolder.appendingPathComponent("\(workerId).json")
+        do {
+            let data = try JSONEncoder().encode(checkpoint)
+            try data.write(to: manifestURL, options: .atomic)
+            return workerId
+        } catch {
+            print("Failed to write worker checkpoint: \(error)")
+            return nil
+        }
+    }
+
+    /// Resume a previously recorded worker checkpoint.
+    /// Returns the `WorkerCheckpoint` if a matching checkpoint exists, otherwise `nil`.
+    /// This is a manual resume; no tool replay is performed.
+    /// - Parameter workerId: The worker identifier previously used to record the checkpoint.
+    /// - Returns: The `WorkerCheckpoint` if found, `nil` otherwise.
+    public static func resumeWorker(workerId: String) -> WorkerCheckpoint? {
+        let fm = FileManager.default
+        let base = fm.homeDirectoryForCurrentUser.appendingPathComponent(".grizzybot", isDirectory: true)
+        let workerFolder = base.appendingPathComponent("workerCheckpoints")
+
+        // Walk all sub‑folders to find a matching workerId.
+        guard let entries = try? fm.contentsOfDirectory(atPath: workerFolder.path) else { return nil }
+        for assignment in entries {
+            let assignmentURL = workerFolder.appendingPathComponent(assignment)
+            guard let subEntries = try? fm.contentsOfDirectory(atPath: assignmentURL.path) else { continue }
+            for model in subEntries {
+                let modelURL = assignmentURL.appendingPathComponent(model)
+                guard let permEntries = try? fm.contentsOfDirectory(atPath: modelURL.path) else { continue }
+                for perm in permEntries {
+                    let permURL = modelURL.appendingPathComponent(perm)
+                    guard let revEntries = try? fm.contentsOfDirectory(atPath: permURL.path) else { continue }
+                    for revision in revEntries {
+                        let revisionURL = permURL.appendingPathComponent(revision)
+                        let manifestURL = revisionURL.appendingPathComponent("\(workerId).json")
+                        guard fm.fileExists(atPath: manifestURL.path) else { continue }
+                        guard let data = try? Data(contentsOf: manifestURL),
+                              let checkpoint = try? JSONDecoder().decode(WorkerCheckpoint.self, from: data) else { continue }
+                        return checkpoint
+                    }
+                }
+            }
+        }
+        return nil
+    }
+
+    // Existing methods (record, list, rollback, prune, describe) remain unchanged below this line.
     public static let maxKept = 30
     public static let maxFileBytes = 25 * 1024 * 1024
 

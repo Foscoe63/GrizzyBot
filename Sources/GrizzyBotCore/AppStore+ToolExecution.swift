@@ -314,10 +314,12 @@ extension AppStore {
             if let gated = hostGate(tool: "write_file.host", paths: path, argumentsJSON: argumentsJSON) {
                 return gated
             }
+            if let stale = staleFileRefusal(botId: botId, path: path) { return stale }
             do {
                 let before = (try? botHome.readFlexible(botId: botId, path: path)) ?? ""
                 checkpoint(botId: botId, tool: "write_file", paths: [path])
                 try botHome.writeFlexible(botId: botId, path: path, content: content)
+                noteFileVersion(botId: botId, path: path)
                 if !BotHomeStore.isHostPath(path) {
                     upsertFile(path: path, content: content)
                     refreshFilesMirror(botId: botId)
@@ -343,6 +345,7 @@ extension AppStore {
             }
             do {
                 let content = try botHome.readFlexible(botId: botId, path: path)
+                fileVersionGuard.noteRead(path: fileGuardKey(botId, path), version: FileVersionGuard.version(of: content))
                 return AgentToolCallResult(
                     output: content,
                     blocks: [.card(lines: [
@@ -401,9 +404,11 @@ extension AppStore {
             if let gated = hostGate(tool: "edit_file.host", paths: path, argumentsJSON: argumentsJSON) {
                 return gated
             }
+            if let stale = staleFileRefusal(botId: botId, path: path) { return stale }
             do {
                 checkpoint(botId: botId, tool: "edit_file", paths: [path])
                 try botHome.editFlexible(botId: botId, path: path, content: content, mode: append ? .append : .replace)
+                noteFileVersion(botId: botId, path: path)
                 if !BotHomeStore.isHostPath(path) {
                     refreshFilesMirror(botId: botId)
                     ingestMemoryFileIfNeeded(botId: botId, path: path)
@@ -445,6 +450,7 @@ extension AppStore {
             if let gated = hostGate(tool: "delete_file.host", paths: path, argumentsJSON: argumentsJSON) {
                 return gated
             }
+            if let stale = staleFileRefusal(botId: botId, path: path) { return stale }
             do {
                 checkpoint(botId: botId, tool: "delete_file", paths: [path])
                 try botHome.deleteFlexible(botId: botId, path: path)
@@ -2177,5 +2183,42 @@ extension AppStore {
                 output: "Unknown tool: \(name). Available MCP servers: \(names). Call first-class server__tool names from your list, or mcp_call with server=<name> and tool from mcp_list_tools."
             )
         }
+    }
+}
+
+// Convenience guard on AppStore for file tools.
+extension AppStore {
+    var fileVersionGuard: FileVersionGuard {
+        if let stored = objc_getAssociatedObject(self, &AssociationKey.fileVersionGuard) as? FileVersionGuard {
+            return stored
+        }
+        let created = FileVersionGuard()
+        objc_setAssociatedObject(self, &AssociationKey.fileVersionGuard, created, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        return created
+    }
+
+    func fileGuardKey(_ botId: String, _ path: String) -> String { "\(botId)|\(path)" }
+
+    /// Version of the file as the bot sees it now; nil when it doesn't exist.
+    func currentFileVersion(botId: String, path: String) -> Int? {
+        guard let content = try? botHome.readFlexible(botId: botId, path: path) else { return nil }
+        return FileVersionGuard.version(of: content)
+    }
+
+    /// A refusal when the bot last read this file and it has changed since (another run or the user wrote it).
+    /// Files the bot never read are not blocked, so creating files and blind overwrites keep working.
+    func staleFileRefusal(botId: String, path: String) -> AgentToolCallResult? {
+        let key = fileGuardKey(botId, path)
+        guard fileVersionGuard.hasRead(path: key) else { return nil }
+        guard fileVersionGuard.readVersion(for: key) != currentFileVersion(botId: botId, path: path) else { return nil }
+        return AgentToolCallResult(output: "\(path) changed since you last read it. Read it again before changing it, so you don't overwrite someone else's edit.")
+    }
+
+    func noteFileVersion(botId: String, path: String) {
+        fileVersionGuard.noteRead(path: fileGuardKey(botId, path), version: currentFileVersion(botId: botId, path: path))
+    }
+
+    private enum AssociationKey {
+        nonisolated(unsafe) static var fileVersionGuard: UInt8 = 0
     }
 }

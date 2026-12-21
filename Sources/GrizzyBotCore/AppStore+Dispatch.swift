@@ -187,7 +187,24 @@ extension AppStore {
         let runId = run.id
         let task = Task { [weak self] in
             guard let self else { return }
+            // A lead that has already used up the run's budget (its own spend plus its helpers') hands off nothing more.
+            if self.chatCompleter == nil, let notice = await RunBudgetLedger.shared.blocks(runId: runId, estimateUSD: 0) {
+                self.appendRunLog(botId: chief.id, kind: "route", text: "not handed off: \(notice)")
+                self.threads[threadKey]?.run?.status = .failed
+                self.threads[threadKey]?.run?.error = notice
+                if let idx = self.bots.firstIndex(where: { $0.id == chief.id }) { self.bots[idx].status = "idle" }
+                self.dispatchTasks.removeValue(forKey: chief.id)
+                self.dispatchPeers.removeValue(forKey: chief.id)
+                self.runTasks.removeValue(forKey: runId)
+                self.save()
+                self.announceFinished(botId: chief.id, text: notice, status: .failed)
+                self.settleQueue(botId: chief.id, threadKey: threadKey, runId: runId)
+                return
+            }
             self.send(botId: peer.id, text: "Message from \(chief.name) (the chief of staff, passing on what the user just asked):\n\n\(text)")
+            if let peerRun = self.threads[peerKey]?.run?.id {
+                await RunBudgetLedger.shared.link(child: peerRun, parent: runId)
+            }
             let status = await self.awaitPeerReply(threadKey: peerKey)
             await self.finishDispatch(
                 chief: chief, peer: peer, threadKey: threadKey, peerKey: peerKey,

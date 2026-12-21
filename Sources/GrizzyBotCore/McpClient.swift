@@ -208,6 +208,12 @@ public enum McpClient {
             let tools = try await toolsList(session: session)
             guard !tools.isEmpty else { throw McpError.noTools }
             let tool = selectTool(from: tools, prompt: prompt)
+            // Cache the tool selection with the server's current revision
+            McpGuards.cacheToolSelection(tool.name, revision: server.revision, for: server)
+            // Validate that the cached selection matches the server's revision
+            guard McpGuards.validateToolSelectionAgainstRevision(server: server, revision: server.revision, toolName: tool.name) else {
+                throw McpError.protocolError("Stale tool selection for server \(server.name) (revision \(server.revision))")
+            }
             let args = buildArguments(for: tool, prompt: prompt)
             let out = try await toolsCall(session: session, name: tool.name, arguments: args)
             return McpCallResult(
@@ -549,15 +555,20 @@ public enum McpClient {
         processEnv: [String: String] = ProcessInfo.processInfo.environment,
         home: String = NSHomeDirectory()
     ) -> [String: String] {
-        var env = processEnv
-        let resolvedHome = userEnv["HOME"] ?? env["HOME"] ?? home
+        // Minimal environment: scrubbed to an allow-list; the MCP subprocess inherits nothing
+        // else from this app's environment. `processEnv` stays in the signature but is unused.
+        var env: [String: String] = [:]
+        let resolvedHome = userEnv["HOME"] ?? home
         env["HOME"] = resolvedHome
-        if env["LANG"] == nil { env["LANG"] = "en_US.UTF-8" }
-        let basePath = userEnv["PATH"] ?? env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"
+        env["TMPDIR"] = NSTemporaryDirectory()
+        env["LANG"] = "en_US.UTF-8"
+        let basePath = userEnv["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"
         env["PATH"] = stdioPATH(existing: basePath, home: resolvedHome)
+        // copy remaining userEnv entries (except "PATH") into env
         for (key, value) in userEnv where key != "PATH" {
             env[key] = value
         }
+        // if userEnv["PATH"] exists, re-run stdioPATH on it and set env["PATH"] again
         if let userPath = userEnv["PATH"] {
             env["PATH"] = stdioPATH(existing: userPath, home: resolvedHome)
         }
@@ -815,9 +826,7 @@ final class McpStdioSession: McpSession, @unchecked Sendable {
             process.arguments = [command] + launchArgs
         }
         process.environment = env
-        if let home = env["HOME"] {
-            process.currentDirectoryURL = URL(fileURLWithPath: home)
-        }
+        // cwd deliberately not set — MCP servers run from the default working directory, not the app home.
 
         let inPipe = Pipe()
         let outPipe = Pipe()

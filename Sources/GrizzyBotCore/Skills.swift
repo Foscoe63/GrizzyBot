@@ -3,6 +3,7 @@ import Foundation
 public enum SkillSource: String, Codable, Sendable {
     case bundled
     case user
+    case mcp
 }
 
 /// Agent skill (holaOS / SKILL.md): short catalog line plus a full body loaded on demand.
@@ -15,6 +16,9 @@ public struct AgentSkill: Codable, Sendable, Hashable, Identifiable {
     public var allowedTools: [String]
     /// Discovery keywords (SKILL.md `keywords`); kept out of the body index.
     public var keywords: [String]
+    public var manualOnly: Bool
+    public var modelDisabled: Bool
+    public var mcpPromptsAsSkills: Bool
 
     public init(
         id: String,
@@ -23,23 +27,40 @@ public struct AgentSkill: Codable, Sendable, Hashable, Identifiable {
         body: String,
         source: SkillSource = .bundled,
         allowedTools: [String] = [],
-        keywords: [String] = []
+        keywords: [String] = [],
+        manualOnly: Bool = false,
+        modelDisabled: Bool = false,
+        mcpPromptsAsSkills: Bool = false
     ) {
         self.id = id
+        // Source-qualified IDs: MCP skills must use the mcp__ reservation prefix.
+        if source == .mcp {
+            precondition(id.hasPrefix("mcp__"), "MCP skill ids must be prefixed with mcp__")
+        } else {
+            precondition(!id.hasPrefix("mcp__"), "Non-MCP skill ids must not use the mcp__ prefix")
+        }
         self.name = name
         self.description = description
         self.body = body
         self.source = source
         self.allowedTools = allowedTools
         self.keywords = keywords
+        self.manualOnly = manualOnly
+        self.modelDisabled = modelDisabled
+        self.mcpPromptsAsSkills = mcpPromptsAsSkills
     }
 
     public var catalogLine: String {
         "- \(id): \(description)"
     }
 
+    /// Whether the model may invoke this skill (manualOnly/modelDisabled excluded).
+    public var isEnabledForModel: Bool {
+        !manualOnly && !modelDisabled
+    }
+
     enum CodingKeys: String, CodingKey {
-        case id, name, description, body, source, allowedTools, keywords
+        case id, name, description, body, source, allowedTools, keywords, manualOnly, modelDisabled, mcpPromptsAsSkills
     }
 
     public init(from decoder: Decoder) throws {
@@ -51,6 +72,9 @@ public struct AgentSkill: Codable, Sendable, Hashable, Identifiable {
         source = try c.decodeIfPresent(SkillSource.self, forKey: .source) ?? .user
         allowedTools = try c.decodeIfPresent([String].self, forKey: .allowedTools) ?? []
         keywords = try c.decodeIfPresent([String].self, forKey: .keywords) ?? []
+        manualOnly = try c.decodeIfPresent(Bool.self, forKey: .manualOnly) ?? false
+        modelDisabled = try c.decodeIfPresent(Bool.self, forKey: .modelDisabled) ?? false
+        mcpPromptsAsSkills = try c.decodeIfPresent(Bool.self, forKey: .mcpPromptsAsSkills) ?? false
     }
 }
 
@@ -142,7 +166,8 @@ public enum SkillMarkdown {
 
     /// Rank skills whose id, name, description, or keywords overlap the user prompt.
     public static func matching(_ skills: [AgentSkill], prompt: String, limit: Int = 2) -> [AgentSkill] {
-        let entries = CapabilitySearch.entries(skills: skills, builtins: [], mcpAdvertised: [:], promotedMcp: [])
+        let modelEnabledSkills = skills.filter { $0.isEnabledForModel }
+        let entries = CapabilitySearch.entries(skills: modelEnabledSkills, builtins: [], mcpAdvertised: [:], promotedMcp: [])
         let hits = CapabilitySearch.search(prompt, in: entries, topK: limit, kinds: [.skill])
         if !hits.isEmpty {
             // Duplicate ids should not reach here (SkillLibrary.load dedupes), but a
@@ -152,7 +177,7 @@ public enum SkillMarkdown {
         }
         let tokens = Set(MemoryIndex.tokenize(prompt))
         guard !tokens.isEmpty else { return [] }
-        let ranked: [(AgentSkill, Int)] = skills.compactMap { skill in
+        let ranked: [(AgentSkill, Int)] = modelEnabledSkills.compactMap { skill in
             let hay = MemoryIndex.tokenize(
                 "\(skill.id) \(skill.name) \(skill.description) \(skill.keywords.joined(separator: " "))"
             )

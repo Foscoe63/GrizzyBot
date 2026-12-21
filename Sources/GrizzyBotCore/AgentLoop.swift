@@ -765,6 +765,7 @@ public enum AgentLoop {
 
         var blocks: [MessageBlock] = []
         var inputTokens = 0
+        var sideEffectOccurred = false
         var outputTokens = 0
         var promptTokens = 0
         var lastText = ""
@@ -1075,6 +1076,15 @@ public enum AgentLoop {
                 inputTokens += result.extraInputTokens
                 outputTokens += result.extraOutputTokens
                 let raw = result.output.isEmpty ? "(empty tool result)" : result.output
+                // Record command evidence for this tool call
+                let cwd = FileManager.default.currentDirectoryPath
+                let evidence = CommandEvidence(tool: call.name, cwd: cwd, exitCode: 0, output: raw, at: Date())
+                // Track side effects
+                if ["write_file", "edit_file", "move_file", "delete_file", "shell"].contains(call.name) {
+                    sideEffectOccurred = true
+                }
+                if sideEffectOccurred { CommandEvidenceStore.shared.invalidate() }
+                CommandEvidenceStore.shared.record(evidence)
                 // web_fetch is already capped at its source; cutting the middle out of it again
                 // is how star counts and licences went missing.
                 var output = raw
@@ -1318,5 +1328,39 @@ public enum AgentLoop {
         if lowered.hasPrefix("fetch failed") { return true }
         if lowered.contains("do not retry") { return true }
         return false
+    }
+}
+
+public enum AgentRunFailure {
+    case model
+    case infrastructure
+    case permission
+    case assumption
+    case blocked
+}
+
+func classifyFailure(_ result: Result<Any, Error>, output: String, evidence: CommandEvidence?) -> AgentRunFailure {
+    switch result {
+    case .success:
+        if evidence == nil || !CommandEvidenceStore.isValid(evidence!) {
+            return .assumption
+        } else if evidence!.exitCode != 0 {
+            return .infrastructure
+        } else {
+            return .model
+        }
+    case .failure(let error):
+        // Model parse errors (malformed tool calls / invalid args)
+        if let _ = error as? DecodingError { return .model }
+        // Infrastructure: cancellation / timeout / transport failure
+        if let _ = error as? CancellationError { return .infrastructure }
+        if let urlErr = error as? URLError, urlErr.code == .timedOut { return .infrastructure }
+        // Permission denied
+        if let posixErr = error as? POSIXError, posixErr.code.rawValue == EPERM { return .permission }
+        // Assumption: required check missing evidence
+        if evidence == nil || !CommandEvidenceStore.isValid(evidence!) { return .assumption }
+        // Blocked: user stopped / approval
+        if let _ = error as? UserInterruptedError { return .blocked }
+        return .model
     }
 }

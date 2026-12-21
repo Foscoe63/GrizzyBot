@@ -19,6 +19,7 @@ public actor McpSessionPool {
     private struct Entry {
         var session: any McpSession
         var lastUsed: Date
+        var revision: String?
     }
 
     private var entries: [String: Entry] = [:]
@@ -52,7 +53,7 @@ public actor McpSessionPool {
         await sweepIdle()
 
         if let entry = entries[key] {
-            if entry.session.isAlive {
+            if entry.session.isAlive && entry.revision == server.revision {
                 entries[key]?.lastUsed = Date()
                 entry.session.setRequestTimeout(timeout)
                 return entry.session
@@ -83,7 +84,7 @@ public actor McpSessionPool {
         do {
             let session = try await task.value
             opening.removeValue(forKey: key)
-            entries[key] = Entry(session: session, lastUsed: Date())
+            entries[key] = Entry(session: session, lastUsed: Date(), revision: server.revision)
             await evictOverflow()
             session.setRequestTimeout(timeout)
             return session

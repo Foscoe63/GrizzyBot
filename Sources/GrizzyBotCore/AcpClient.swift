@@ -85,9 +85,13 @@ public actor AcpClient {
         signal(SIGPIPE, SIG_IGN)
         process.executableURL = URL(fileURLWithPath: first.hasPrefix("/") ? first : "/usr/bin/env")
         process.arguments = first.hasPrefix("/") ? Array(command.dropFirst()) : command
-        var env = ProcessInfo.processInfo.environment
-        let extra = "/opt/homebrew/bin:/usr/local/bin:" + NSHomeDirectory() + "/.opencode/bin"
-        env["PATH"] = extra + ":" + (env["PATH"] ?? "/usr/bin:/bin")
+        // Minimal environment: PATH, HOME, TMPDIR, LANG — plus only what the caller passes.
+        // The agent subprocess inherits nothing else from this app's environment.
+        var env: [String: String] = [:]
+        env["HOME"] = NSHomeDirectory()
+        env["TMPDIR"] = NSTemporaryDirectory()
+        env["LANG"] = "en_US.UTF-8"
+        env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + NSHomeDirectory() + "/.opencode/bin:/usr/bin:/bin:/usr/sbin:/sbin"
         for (k, v) in environment { env[k] = v }
         process.environment = env
         process.currentDirectoryURL = URL(fileURLWithPath: cwd)

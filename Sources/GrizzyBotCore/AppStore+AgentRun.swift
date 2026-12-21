@@ -258,6 +258,11 @@ extension AppStore {
         save()
         let runId = run.id
         runInboxes[runId] = RunInbox()
+        // Everything this run hands to other bots shares what is left of the monthly limit.
+        if chatCompleter == nil, appConfig.spendCap.isOn {
+            let remaining = max(0.01, appConfig.spendCap.monthlyLimitUSD - SpendCap.monthToDate(usage, settings: appConfig.spendCap))
+            Task { await RunBudgetLedger.shared.setLimit(runId: runId, limitUSD: remaining) }
+        }
         let imageNote = (promptImageJPEGBase64?.isEmpty == false) ? " +image" : ""
         appendRunLog(botId: botId, kind: "run", text: "start \(String(prompt.prefix(240)))\(imageNote)")
         let task = Task { [weak self] in
@@ -788,8 +793,7 @@ extension AppStore {
         }
         recordRoutineOutput(botId: botId, run: thread2.run, text: replyText, failed: failed)
         flushDelegationReports()
-        usage.append(
-            UsageRecord(
+        let finalUsage = UsageRecord(
                 id: Ids.new(),
                 botId: botId,
                 runId: runId,
@@ -801,7 +805,11 @@ extension AppStore {
                 tokensSaved: tokensSaved > 0 ? tokensSaved : nil,
                 department: department(of: botId)
             )
-        )
+        usage.append(finalUsage)
+        let runCost = SpendCap.cost(of: finalUsage, settings: appConfig.spendCap)
+        let (settleIn, settleOut) = (finalUsage.inputTokens, finalUsage.outputTokens)
+        // Not awaited: a suspension here would let other work interleave with finishing the run.
+        Task { await RunBudgetLedger.shared.settle(runId: runId, actualUSD: runCost, tokensIn: settleIn, tokensOut: settleOut) }
         save()
         runTasks.removeValue(forKey: runId)
         finishRoutineIfNeeded(

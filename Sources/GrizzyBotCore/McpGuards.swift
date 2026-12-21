@@ -90,3 +90,25 @@ public struct McpElicitationField: Sendable, Equatable {
     public var options: [String]
     public var required: Bool
 }
+
+// MARK: - Guard
+/// Revision-tagged tool selection cache used to detect stale bindings when a server's
+/// advertised revision changes.
+public enum McpGuards {
+    /// Lock protecting the shared tool selection cache.
+    private static let cacheLock = NSLock()
+    /// Cache of tool selections keyed by tool name and server fingerprint.
+    nonisolated(unsafe) private static var toolSelections: [String: (revision: String, fingerprint: String)] = [:]
+
+    public static func cacheToolSelection(_ toolName: String, revision: String, for server: McpServer) {
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        let fp = McpSessionPool.fingerprint(server)
+        toolSelections[toolName] = (revision: revision, fingerprint: fp)
+    }
+
+    public static func validateToolSelectionAgainstRevision(server: McpServer, revision: String, toolName: String) -> Bool {
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        guard let binding = toolSelections[toolName], binding.fingerprint == McpSessionPool.fingerprint(server) else { return false }
+        return binding.revision == revision
+    }
+}
