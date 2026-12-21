@@ -124,7 +124,7 @@ struct AppSettingsOverlayView: View {
         .padding(.bottom, 12)
         .frame(width: 240)
         .frame(maxHeight: .infinity)
-        .themePaneBackground(Theme.bgSidebar)
+        .background(Theme.bgSidebar)
         .overlay(alignment: .trailing) {
             Rectangle().fill(Theme.borderMainHdr).frame(width: 1)
         }
