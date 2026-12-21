@@ -6,6 +6,7 @@ struct ThemesSettingsView: View {
     @Environment(ThemeManager.self) private var themeManager
     @State private var search = ""
     @State private var filter: ThemeGalleryFilter = .all
+    @State private var hoveredId: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -39,7 +40,7 @@ struct ThemesSettingsView: View {
 
             ScrollView {
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 240, maximum: 300), spacing: 14)],
+                    columns: [GridItem(.adaptive(minimum: 230, maximum: 320), spacing: 14)],
                     spacing: 14
                 ) {
                     ForEach(filteredPresets) { preset in
@@ -185,99 +186,99 @@ struct ThemesSettingsView: View {
     private func themeCard(_ preset: ThemePreset) -> some View {
         let preview = GrizzyThemePalette.fromOsaurus(preset.colors, isDark: preset.isDark)
         let active = isActive(preset)
+        let hovered = hoveredId == preset.id
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
 
-        return VStack(spacing: 0) {
-            ThemePreviewMockup(palette: preview)
-                .frame(height: 124)
-                .overlay(alignment: .topTrailing) {
-                    if active {
-                        HStack(spacing: 3) {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 9, weight: .bold))
-                            Text("Active")
-                                .font(.system(size: 9, weight: .bold))
+        return Button {
+            if !active { apply(preset) }
+        } label: {
+            VStack(spacing: 0) {
+                ThemePreviewMockup(palette: preview)
+                    .frame(height: 140)
+                    .overlay(alignment: .topTrailing) {
+                        if active {
+                            HStack(spacing: 4) {
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 9, weight: .heavy))
+                                Text("Active")
+                                    .font(.system(size: 10, weight: .bold))
+                            }
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Capsule().fill(preview.orange))
+                            .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
+                            .padding(10)
                         }
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(Capsule().fill(preview.orange))
-                        .padding(8)
+                    }
+                    .overlay(alignment: .bottom) {
+                        if hovered && !active {
+                            Text("Apply Theme")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 5)
+                                .background(Capsule().fill(.black.opacity(0.65)))
+                                .padding(.bottom, 10)
+                                .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                        }
+                    }
+
+                Divider().overlay(Theme.borderListRowsAlt)
+
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(preset.name)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Theme.textBright)
+                            .lineLimit(1)
+                        HStack(spacing: 6) {
+                            Text(preset.author)
+                                .font(.system(size: 11))
+                                .foregroundStyle(Theme.textMuted)
+                                .lineLimit(1)
+                            Image(systemName: preset.isSystem ? "circle.lefthalf.filled" : (preset.isDark ? "moon.fill" : "sun.max.fill"))
+                                .font(.system(size: 9))
+                                .foregroundStyle(Theme.textMuted)
+                        }
+                    }
+                    Spacer(minLength: 4)
+                    HStack(spacing: -5) {
+                        swatch(preview.orange)
+                        swatch(preview.green)
+                        swatch(preview.bgSidebar)
+                        swatch(preview.textPrimary)
                     }
                 }
-
-            VStack(alignment: .leading, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(preset.name)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Theme.textBright)
-                    Text("by \(preset.author)")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Theme.textMuted)
-                }
-
-                HStack(spacing: 6) {
-                    if preset.isSystem {
-                        badge("Auto Dark/Light", color: Theme.orange)
-                    } else if preset.id != ThemePresets.grizzy.id {
-                        badge("Built-in", color: Theme.textSecondary)
-                    } else {
-                        badge("Grizzy", color: Theme.textSecondary)
-                    }
-                    Spacer(minLength: 0)
-                }
-
-                HStack(spacing: 6) {
-                    swatch(preview.bgSidebar)
-                    swatch(preview.bgMain)
-                    swatch(preview.orange)
-                    swatch(preview.green)
-                    swatch(preview.textPrimary)
-                }
-
-                Button {
-                    apply(preset)
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: active ? "checkmark.circle.fill" : "paintbrush.fill")
-                            .font(.system(size: 11, weight: .semibold))
-                        Text(active ? "Active" : "Apply Theme")
-                            .font(.system(size: 12, weight: .semibold))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .foregroundStyle(active ? Theme.green : Theme.textCream)
-                    .padding(.vertical, 8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(active ? Theme.green.opacity(0.14) : preview.orange)
-                    )
-                }
-                .buttonStyle(.plain)
-                .disabled(active)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 11)
             }
-            .padding(12)
+            .background(Theme.bgCard)
+            .clipShape(shape)
+            .overlay {
+                shape.strokeBorder(
+                    active ? preview.orange : (hovered ? preview.orange.opacity(0.5) : Theme.borderListRowsAlt),
+                    lineWidth: active ? 2 : 1
+                )
+            }
+            .shadow(color: .black.opacity(hovered || active ? 0.18 : 0.08), radius: hovered ? 14 : 7, y: hovered ? 6 : 2)
+            .scaleEffect(hovered && !active ? 1.015 : 1)
+            .contentShape(shape)
         }
-        .background(Theme.bgCard)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(active ? preview.orange : Theme.borderListRowsAlt, lineWidth: active ? 2 : 1)
+        .buttonStyle(.plain)
+        .onHover { inside in
+            withAnimation(.easeOut(duration: 0.15)) {
+                hoveredId = inside ? preset.id : (hoveredId == preset.id ? nil : hoveredId)
+            }
         }
-        .shadow(color: .black.opacity(active ? 0.12 : 0.07), radius: active ? 10 : 6, y: active ? 4 : 2)
-    }
-
-    private func badge(_ text: String, color: Color) -> some View {
-        Text(text)
-            .font(.system(size: 10, weight: .medium))
-            .foregroundStyle(color)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
-            .background(Capsule().fill(Theme.bgChip))
+        .accessibilityLabel("\(preset.name) theme\(active ? ", active" : "")")
     }
 
     private func swatch(_ color: Color) -> some View {
         Circle()
             .fill(color)
-            .frame(width: 14, height: 14)
+            .frame(width: 16, height: 16)
+            .overlay(Circle().stroke(Theme.bgCard, lineWidth: 1.5))
             .overlay(Circle().stroke(Theme.borderListRows, lineWidth: 0.5))
     }
 
@@ -305,50 +306,73 @@ private struct ThemePreviewMockup: View {
     let palette: GrizzyThemePalette
 
     var body: some View {
-        HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 6) {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(palette.bgSelectedRow)
-                    .frame(width: 24, height: 4)
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(palette.bgChip)
-                    .frame(width: 20, height: 4)
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(palette.bgChip.opacity(0.6))
-                    .frame(width: 22, height: 4)
+        VStack(spacing: 0) {
+            // Title bar
+            HStack(spacing: 4) {
+                ForEach([Color(red: 1, green: 0.37, blue: 0.34), Color(red: 1, green: 0.74, blue: 0.18), Color(red: 0.16, green: 0.79, blue: 0.25)], id: \.self) { c in
+                    Circle().fill(c).frame(width: 6, height: 6)
+                }
+                Spacer()
             }
-            .padding(10)
-            .frame(width: 44)
+            .padding(.horizontal, 10)
+            .frame(height: 20)
             .background(palette.bgSidebar)
 
-            VStack(alignment: .leading, spacing: 6) {
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(palette.bgCard)
-                    .frame(height: 10)
-                HStack {
-                    Spacer()
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(palette.orange.opacity(0.45))
-                        .frame(width: 72, height: 14)
+            HStack(spacing: 0) {
+                // Sidebar
+                VStack(alignment: .leading, spacing: 7) {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(palette.bgSelectedRow)
+                        .frame(height: 10)
+                    line(palette.textPrimary.opacity(0.35), 30)
+                    line(palette.textPrimary.opacity(0.22), 36)
+                    line(palette.textPrimary.opacity(0.22), 26)
+                    Spacer(minLength: 0)
                 }
-                HStack {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(palette.bgBubble)
-                        .frame(width: 96, height: 14)
-                    Spacer()
+                .padding(10)
+                .frame(width: 64)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .background(palette.bgSidebar)
+
+                // Chat
+                VStack(spacing: 7) {
+                    HStack {
+                        Spacer()
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(palette.orange)
+                            .frame(width: 70, height: 16)
+                    }
+                    HStack(alignment: .top, spacing: 6) {
+                        Circle().fill(palette.green).frame(width: 10, height: 10)
+                        VStack(alignment: .leading, spacing: 4) {
+                            line(palette.textPrimary.opacity(0.7), 88)
+                            line(palette.textPrimary.opacity(0.4), 64)
+                        }
+                        .padding(7)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(palette.bgBubble))
+                        Spacer(minLength: 0)
+                    }
+                    Spacer(minLength: 0)
+                    HStack(spacing: 6) {
+                        line(palette.textPrimary.opacity(0.3), 50)
+                        Spacer()
+                        Circle().fill(palette.orange).frame(width: 10, height: 10)
+                    }
+                    .padding(.horizontal, 8)
+                    .frame(height: 20)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(palette.bgCard))
                 }
-                HStack {
-                    Spacer()
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(palette.bgCard.opacity(0.9))
-                        .frame(width: 64, height: 12)
-                }
+                .padding(10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(palette.bgMain)
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(palette.bgMain)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 0))
+    }
+
+    private func line(_ color: Color, _ width: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: 2, style: .continuous)
+            .fill(color)
+            .frame(width: width, height: 4)
     }
 }
 

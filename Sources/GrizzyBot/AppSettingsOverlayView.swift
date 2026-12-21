@@ -45,7 +45,7 @@ struct AppSettingsOverlayView: View {
             content
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .themePageBackground(Theme.bgMain)
+        .background(Theme.bgMain)
         .accessibilityIdentifier(OverlayA11y.settings)
         .accessibilityElement(children: .contain)
         .onAppear(perform: load)
