@@ -276,6 +276,17 @@ public actor MLXLocalGenerator: MLXTextGenerating {
         }
     }
 
+    /// Same Jinja `NSNull` problem as `strippingNulls(_: Any)`, for replayed
+    /// tool-call arguments (`{"limit": null}` decodes to `.null`).
+    private static func strippingNulls(_ value: MLXLMCommon.JSONValue) -> MLXLMCommon.JSONValue? {
+        switch value {
+        case .null: return nil
+        case .array(let items): return .array(items.compactMap(strippingNulls(_:)))
+        case .object(let fields): return .object(fields.compactMapValues(strippingNulls(_:)))
+        default: return value
+        }
+    }
+
     private static func toolCall(from call: MLXLMCommon.ToolCall, index: Int) -> LLMToolCall {
         let object = call.function.arguments.mapValues { $0.anyValue }
         let arguments = (try? JSONSerialization.data(withJSONObject: object))
@@ -293,8 +304,9 @@ public actor MLXLocalGenerator: MLXTextGenerating {
         let arguments = (call.arguments.data(using: .utf8))
             .flatMap { try? JSONDecoder().decode([String: MLXLMCommon.JSONValue].self, from: $0) }
             ?? [:]
+        let cleaned = arguments.compactMapValues(strippingNulls(_:))
         return MLXLMCommon.ToolCall(
-            function: .init(name: call.name, arguments: arguments),
+            function: .init(name: call.name, arguments: cleaned),
             id: call.id.isEmpty ? nil : call.id
         )
     }
