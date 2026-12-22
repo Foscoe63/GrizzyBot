@@ -27,4 +27,38 @@ struct MLXResidencyTests {
         r.end()
         #expect(r.shouldUnloadForPressure())
     }
+
+    @Test("a manual unload releases an idle model at once")
+    func manualIdle() async {
+        let r = MLXResidency()
+        let count = Counter()
+        r.unloadHandler = { await count.bump() }
+        r.begin()
+        r.end()
+        #expect(await r.requestUnload())
+        #expect(await count.value == 1)
+        #expect(!r.shouldUnloadForPressure())
+    }
+
+    @Test("a manual unload during a reply waits for it to finish")
+    func manualBusy() async throws {
+        let r = MLXResidency()
+        let count = Counter()
+        r.unloadHandler = { await count.bump() }
+        r.begin()
+        r.begin()
+        #expect(!(await r.requestUnload()))
+        r.end()
+        #expect(await count.value == 0, "one reply is still running")
+        r.end()
+        for _ in 0..<100 where await count.value == 0 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(await count.value == 1)
+    }
+}
+
+private actor Counter {
+    var value = 0
+    func bump() { value += 1 }
 }

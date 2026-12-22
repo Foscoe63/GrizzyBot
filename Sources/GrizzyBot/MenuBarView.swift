@@ -51,6 +51,7 @@ struct MenuBarView: View {
                     NSApp.activate(ignoringOtherApps: true)
                 }
             }
+            MLXLoadedModelRow()
             Divider()
             Button("Open GrizzyBot") {
                 MainWindowController.showMainWindow()

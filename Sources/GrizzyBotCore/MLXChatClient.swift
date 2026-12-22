@@ -65,6 +65,13 @@ public protocol MLXTextGenerating: Sendable {
 
     /// Release the loaded model's GPU memory.
     func unload() async
+
+    /// The bundle currently held in memory, or `nil` when nothing is loaded.
+    var residentModelPath: String? { get async }
+}
+
+public extension MLXTextGenerating {
+    var residentModelPath: String? { get async { nil } }
 }
 
 /// Used when the MLX runtime is not linked into this build.

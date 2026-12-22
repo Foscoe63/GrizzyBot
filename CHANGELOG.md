@@ -2,6 +2,10 @@
 
 User-visible changes, newest first. The current version lives in `project.yml`.
 
+## Unreleased
+
+- **Unload a Local MLX model.** The Local MLX panel and the menu bar show the model held in memory, with an Unload button. If a reply is being generated, it unloads when the reply finishes.
+
 ## 0.22.0 — Whisper dictation
 
 - **Dictate with Whisper.** An optional on-device engine for the chat microphone button. Turn it on and download a model under Settings → Voice → Dictation. Audio stays on this Mac. Voice calls, hands-free and meetings still use Apple recognition.
