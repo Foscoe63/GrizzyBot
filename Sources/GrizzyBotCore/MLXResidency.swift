@@ -10,6 +10,8 @@ public final class MLXResidency: @unchecked Sendable {
     private var active = 0
     private var lastUsed: Date?
     private var loaded = false
+    /// A manual unload that arrived mid-reply, carried out when the reply ends.
+    private var unloadRequested = false
     private var pressureSource: DispatchSourceMemoryPressure?
     private var idleTimer: DispatchSourceTimer?
     public var idleSeconds: TimeInterval = MLXResidency.defaultIdleSeconds
@@ -32,7 +34,30 @@ public final class MLXResidency: @unchecked Sendable {
         lock.lock()
         active = max(0, active - 1)
         lastUsed = now
+        let releaseNow = active == 0 && unloadRequested
+        if releaseNow { unloadRequested = false }
         lock.unlock()
+        if releaseNow { release() }
+    }
+
+    /// The person asked for the memory back. Returns `false` when a reply is being generated, in
+    /// which case the model is released as soon as it finishes.
+    @discardableResult
+    public func requestUnload() async -> Bool {
+        guard let handler = claimUnload() else { return false }
+        await handler()
+        return true
+    }
+
+    /// `nil` means busy: the request was noted for `end()`.
+    private func claimUnload() -> (@Sendable () async -> Void)? {
+        lock.lock(); defer { lock.unlock() }
+        guard active == 0 else {
+            unloadRequested = true
+            return nil
+        }
+        loaded = false
+        return unloadHandler ?? {}
     }
 
     public func unloaded() {

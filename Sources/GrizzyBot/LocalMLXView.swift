@@ -151,6 +151,55 @@ final class LocalMLXController {
     }
 }
 
+/// The model currently held in memory, with a button to release it. Draws
+/// nothing when no model is loaded.
+struct MLXLoadedModelRow: View {
+    @State private var path: String?
+    @State private var waitingForReply = false
+
+    var body: some View {
+        // The stack is always present so `.task` runs while nothing is loaded.
+        VStack(spacing: 0) {
+            if let path {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Loaded in memory: \(URL(fileURLWithPath: path).lastPathComponent)")
+                            .font(.system(size: 12.5))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .help(path)
+                        if waitingForReply {
+                            Text("Unloads when the current reply finishes.")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    Button("Unload") {
+                        Task {
+                            waitingForReply = !(await MLXResidency.shared.requestUnload())
+                            await refresh()
+                        }
+                    }
+                    .disabled(waitingForReply)
+                }
+            }
+        }
+        .task {
+            // Loads and unloads happen behind this view (chats, idle timeout).
+            while !Task.isCancelled {
+                await refresh()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+
+    private func refresh() async {
+        path = await MLXRuntime.makeGenerator().residentModelPath
+        if path == nil { waitingForReply = false }
+    }
+}
+
 /// The Local MLX provider panel: models already on this Mac, plus Hugging Face
 /// search and download.
 struct LocalMLXView: View {
@@ -165,6 +214,7 @@ struct LocalMLXView: View {
             if let reason = MLXRuntime.unavailableReason {
                 banner(reason)
             }
+            MLXLoadedModelRow()
             onThisMac
             huggingFace
         }

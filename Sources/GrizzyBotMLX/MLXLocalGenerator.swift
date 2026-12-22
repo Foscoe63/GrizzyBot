@@ -130,7 +130,10 @@ public actor MLXLocalGenerator: MLXTextGenerating {
 
         // Keep the prompt's cache for the next turn: trim off what this turn
         // generated so the cache covers exactly the prompt tokens.
-        if !Task.isCancelled, activeCache.trimmable {
+        // Not if the model was unloaded or swapped while this turn ran: the
+        // cache would hold memory and belong to a model that is gone.
+        if !Task.isCancelled, activeCache.trimmable,
+           loadedPath == request.bundleURL.standardizedFileURL.path {
             let extra = (activeCache.layers.first?.offset ?? 0) - activeCache.promptTokens.count
             if extra >= 0, activeCache.layers.allSatisfy({ $0.trim(extra) == extra }) {
                 promptCache = activeCache
