@@ -513,26 +513,13 @@ struct McpClientTests {
 
     @Test("stdio crash includes stderr and exit status")
     func stdioCrashSurfacesStderr() async throws {
-        let python = URL(fileURLWithPath: "/usr/bin/python3")
-        guard FileManager.default.isExecutableFile(atPath: python.path) else { return }
-
-        let script = """
-        import sys
-        sys.stderr.write("npx: command not found\\n")
-        sys.stderr.flush()
-        sys.exit(127)
-        """
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("grizzy-mcp-fail-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let scriptURL = dir.appendingPathComponent("die.py")
-        try script.write(to: scriptURL, atomically: true, encoding: .utf8)
-
+        // /bin/sh, not python3: the system python is a launcher shim that can take longer
+        // than the request timeout to start on a loaded CI runner.
         let server = McpServer(
             name: "dead",
             transport: .stdio,
-            command: "/usr/bin/python3",
-            args: [scriptURL.path]
+            command: "/bin/sh",
+            args: ["-c", "echo 'npx: command not found' >&2; exit 127"]
         )
         do {
             _ = try await McpClient.listTools(server: server, timeout: 5)
