@@ -55,12 +55,13 @@ enum LoginItemController {
 }
 
 enum RoutineAgentController {
-    private static let agentPlist = "com.grizzybot.routine-agent"
+    /// `SMAppService` takes the full file name, extension included.
+    private static let agentPlist = "com.grizzybot.routine-agent.plist"
 
-    /// LaunchAgent plist must live at `App.app/Contents/Library/LaunchAgents/<name>.plist`.
+    /// LaunchAgent plist must live at `App.app/Contents/Library/LaunchAgents/<name>`.
     private static var bundledPlistURL: URL? {
         Bundle.main.bundleURL
-            .appendingPathComponent("Contents/Library/LaunchAgents/\(agentPlist).plist", isDirectory: false)
+            .appendingPathComponent("Contents/Library/LaunchAgents/\(agentPlist)", isDirectory: false)
     }
 
     private static var hasBundledPlist: Bool {
@@ -84,7 +85,7 @@ enum RoutineAgentController {
         return .unavailableInDebug
         #else
         guard hasBundledPlist else {
-            return .failed("Routine agent plist missing from the app bundle (Contents/Library/LaunchAgents/\(agentPlist).plist).")
+            return .failed("Routine agent plist missing from the app bundle (Contents/Library/LaunchAgents/\(agentPlist)).")
         }
         let service = SMAppService.agent(plistName: agentPlist)
         do {

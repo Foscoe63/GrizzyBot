@@ -26,7 +26,9 @@ do {
 }
 
 func hostAppBundleURL() -> URL? {
-    let agent = Bundle.main.bundleURL
+    // For an executable in Contents/MacOS, `Bundle.main.bundleURL` is already
+    // the .app, so walk up from the executable itself.
+    guard let agent = Bundle.main.executableURL else { return nil }
     let app = agent
         .deletingLastPathComponent()
         .deletingLastPathComponent()
