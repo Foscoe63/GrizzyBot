@@ -26,12 +26,14 @@ extension AppStore {
         ) {
             key = token
         }
-        return try LLMRouting.endpoint(
+        let endpoint = try LLMRouting.endpoint(
             provider: provider,
             modelId: modelId,
             apiKey: key,
             baseUrl: settings.baseUrl
         )
+        await VisionCapability.probe(endpoint)
+        return endpoint
     }
 
     /// The bot's fallback models, resolved. One that cannot be built (no key) is skipped, not fatal.

@@ -1,5 +1,5 @@
 import Foundation
-import GrizzyBotCore
+@testable import GrizzyBotCore
 import Testing
 
 @Suite("Config assistant")
@@ -49,6 +49,48 @@ struct ConfigToolTests {
         #expect(entry.summary.contains("queueMode"))
         #expect(store.revertConfigChange(id: entry.id))
         #expect(store.appConfig.queueMode == before)
+    }
+}
+
+@Suite("config_manage switches")
+@MainActor
+struct ConfigSwitchTests {
+    @Test("disabling tools waits for a person, then only switches off what was named")
+    func disable() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("GrizzyBotTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store = AppStore(dataDirectory: dir, delayScale: 0.01)
+        #expect(store.signUp(name: "A", email: "sw@b.com", password: "password1") == nil)
+        let bot = store.createBot(name: "Agent", title: "helper")
+        store.setBotTool(bot.id, toolId: "config_manage", enabled: true)
+        let args = #"{"action":"disable","tools":"web_search, write_file"}"#
+        func current() throws -> Bot { try #require(store.bots.first { $0.id == bot.id }) }
+
+        let asked = store.configManage(bot: try current(), argumentsJSON: args, approved: false, taint: nil)
+        #expect(asked.pause != nil)
+        #expect(try current().enabledTools.contains("web_search"))
+
+        _ = store.configManage(bot: try current(), argumentsJSON: args, approved: true, taint: nil)
+        #expect(try !current().enabledTools.contains("web_search"))
+        #expect(try !current().enabledTools.contains("write_file"))
+        #expect(try current().enabledTools.contains("config_manage"))
+
+        let refused = store.configManage(bot: try current(), argumentsJSON: #"{"action":"disable","tools":"config_manage"}"#, approved: true, taint: nil)
+        #expect(refused.output.hasPrefix("Nothing changed"))
+    }
+}
+
+@Suite("Local vision capability")
+struct VisionCapabilityTests {
+    @Test("the server's model type wins over the model name")
+    func lmStudio() {
+        let data = Data(#"{"data":[{"id":"probe-test-35b","type":"vlm"},{"id":"probe-test-llm","type":"llm"}]}"#.utf8)
+        #expect(VisionCapability.parseLMStudio(data, model: "probe-test-35b") == true)
+        #expect(VisionCapability.parseLMStudio(data, model: "probe-test-llm") == false)
+        #expect(VisionCapability.parseLMStudio(data, model: "missing") == nil)
+        #expect(!LLMRouting.supportsVisionImages(provider: "lmstudio", model: "probe-test-35b"))
+        VisionCapability.record(provider: "lmstudio", model: "probe-test-35b", vision: true)
+        #expect(LLMRouting.supportsVisionImages(provider: "lmstudio", model: "probe-test-35b"))
     }
 }
 

@@ -146,7 +146,7 @@ public enum ActionGateway {
 
     public static func humanDrivingRefusal(tool: String) -> (output: String, reason: String) {
         let reason = "A person is driving this computer. Bot actions are refused until they release control."
-        return ("Refused \(tool): \(reason)", reason)
+        return ("Refused \(tool): \(reason) They release it with the Release button on the computer panel; replying in chat does not.", reason)
     }
 
     public static func auditType(for tool: String, decision: PolicyDecision, failed: Bool) -> AuditEventType {

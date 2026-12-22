@@ -76,7 +76,15 @@ extension AppStore {
         }
         let bot = runtimeBot(storedBot)
         func resolveToolPath(_ raw: String) -> String {
-            WorkingFolder.resolve(raw, workingFolder: effectiveWorkingFolder(for: bot))
+            let resolved = WorkingFolder.resolve(raw, workingFolder: effectiveWorkingFolder(for: bot))
+            // Attachments land in `inbox/` in the bot home, even for a bot with a working folder.
+            if resolved != raw, raw == "inbox" || raw.hasPrefix("inbox/"),
+               !FileManager.default.fileExists(atPath: (resolved as NSString).expandingTildeInPath),
+               let home = try? botHome.homeURL(botId: botId),
+               FileManager.default.fileExists(atPath: home.appendingPathComponent(raw).path) {
+                return raw
+            }
+            return resolved
         }
         func hostGate(tool: String, paths: String..., argumentsJSON: String) -> AgentToolCallResult? {
             for path in paths where BotHomeStore.isHostPath(path) {
@@ -344,6 +352,17 @@ extension AppStore {
                 return gated
             }
             do {
+                if ComposerImage.isImagePath(path) {
+                    let url = try botHome.fileURLFlexible(botId: botId, path: path)
+                    guard let jpeg = ComposerImage.jpegBase64(from: [url]) else {
+                        return AgentToolCallResult(output: "Read failed: \(path) is blank or not a readable image.")
+                    }
+                    return AgentToolCallResult(
+                        output: "Image \(path) attached.",
+                        blocks: [.card(lines: [CardLine(k: "read", v: path)])],
+                        imageJPEGBase64: jpeg
+                    )
+                }
                 let content = try botHome.readFlexible(botId: botId, path: path)
                 fileVersionGuard.noteRead(path: fileGuardKey(botId, path), version: FileVersionGuard.version(of: content))
                 return AgentToolCallResult(

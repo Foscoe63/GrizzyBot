@@ -420,6 +420,66 @@ public extension ChatCompleting {
     }
 }
 
+/// Whether a local model can read images, as its server reports it. A model's name says little
+/// (`qwen4-35b-a3b` is a vision model), and without this its screenshots are silently dropped.
+public enum VisionCapability {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var table: [String: Bool] = [:]
+
+    private static func key(_ provider: String, _ model: String) -> String { "\(provider)|\(model)" }
+
+    public static func known(provider: String, model: String) -> Bool? {
+        lock.withLock { table[key(provider, model)] }
+    }
+
+    public static func record(provider: String, model: String, vision: Bool) {
+        lock.withLock { table[key(provider, model)] = vision }
+    }
+
+    /// LM Studio `GET /api/v0/models`: `type` is `vlm` for a model that reads images.
+    public static func parseLMStudio(_ data: Data, model: String) -> Bool? {
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let entries = root["data"] as? [[String: Any]],
+              let type = entries.first(where: { $0["id"] as? String == model })?["type"] as? String
+        else { return nil }
+        switch type { case "vlm": return true; case "llm": return false; default: return nil }
+    }
+
+    /// Ollama `POST /api/show`: `capabilities` lists `vision`.
+    public static func parseOllama(_ data: Data) -> Bool? {
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let capabilities = root["capabilities"] as? [String]
+        else { return nil }
+        return capabilities.contains("vision")
+    }
+
+    /// Asks the local server once per model. Silent on failure: the name guess then applies.
+    public static func probe(_ endpoint: ModelEndpoint) async {
+        let lmStudio = endpoint.provider == LocalProviderId.lmstudio.rawValue
+        guard lmStudio || endpoint.provider == LocalProviderId.ollama.rawValue,
+              known(provider: endpoint.provider, model: endpoint.model) == nil
+        else { return }
+        var base = endpoint.baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        if base.hasSuffix("/v1") { base = String(base.dropLast(3)) }
+        guard let url = URL(string: base + (lmStudio ? "/api/v0/models" : "/api/show")) else { return }
+        var request = URLRequest(url: url, timeoutInterval: 3)
+        if !lmStudio {
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try? JSONSerialization.data(withJSONObject: ["model": endpoint.model])
+        }
+        if !endpoint.apiKey.isEmpty, endpoint.apiKey != "local" {
+            request.setValue("Bearer \(endpoint.apiKey)", forHTTPHeaderField: "Authorization")
+        }
+        ModelTransport.prepare(&request)
+        guard let (data, response) = try? await ModelTransport.session(for: url).data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let vision = lmStudio ? parseLMStudio(data, model: endpoint.model) : parseOllama(data)
+        else { return }
+        record(provider: endpoint.provider, model: endpoint.model, vision: vision)
+    }
+}
+
 /// Resolves catalog providers to OpenAI-compatible (or Anthropic) chat endpoints.
 public enum LLMRouting {
     public static func endpoint(
@@ -499,6 +559,8 @@ public enum LLMRouting {
     }
 
     public static func supportsVisionImages(provider: String, model: String) -> Bool {
+        // What the local server says about the model beats guessing from its name.
+        if let known = VisionCapability.known(provider: provider, model: model) { return known }
         let id = model.lowercased()
         if id.contains("vl") || id.contains("vision") || id.contains("llava") || id.contains("pixtral") {
             return true
