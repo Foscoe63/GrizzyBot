@@ -57,6 +57,10 @@
 
 ## 🆕 What's new
 
+### 0.23.0 — Update downloads, Local MLX unload
+
+- **Download updates from the app**, check for them in Settings → General, unload a Local MLX model to free memory, plus fixes for bot screen vision, takeover and tool switching.
+
 ### 0.22.0 — Whisper dictation
 
 - **Optional on-device Whisper dictation** for the chat microphone (Settings → Voice → Dictation), plus microphone crash and voice call fixes.

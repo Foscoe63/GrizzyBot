@@ -2,10 +2,15 @@
 
 User-visible changes, newest first. The current version lives in `project.yml`.
 
-## Unreleased
+## 0.23.0 — Update downloads, Local MLX unload
 
 - **Download updates from the app.** When a newer version exists, *Download* saves the disk image to your Downloads folder, checks it against GitHub's checksum and opens it; you drag the app to Applications yourself. The *up to date* message now has an *Open Release Page* button too. *Settings → General → Updates* has the same check and a link to the release page.
 - **Unload a Local MLX model.** The Local MLX panel and the menu bar show the model held in memory, with an Unload button. If a reply is being generated, it unloads when the reply finishes.
+- **Local vision models can see the screen.** LM Studio and Ollama are asked whether a model reads images, instead of guessing from its name.
+- **Takeover no longer stays locked** when a request is never accepted.
+- **Bots can open images with `read_file`** and find `inbox/` attachments.
+- **Bots can switch tools and skills on or off** with `config_manage`, after you approve each change.
+- **MCP server crashes keep their error message** instead of showing only the exit code.
 
 ## 0.22.0 — Whisper dictation
 
