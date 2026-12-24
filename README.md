@@ -88,7 +88,7 @@
 
 ### 0.19.0 — Update check
 
-- **Check for updates.** *GrizzyBot → Check for Updates…* (and a quiet check at launch) compares your version with the latest GitHub release and links to its page.
+- **Check for updates.** *GrizzyBot → Check for Updates…* (and a quiet check at launch) compares your version with the latest GitHub release. It can download a newer version's disk image to your Downloads folder, or open the release page.
 
 ### 0.18.0 — Bots can run the app
 

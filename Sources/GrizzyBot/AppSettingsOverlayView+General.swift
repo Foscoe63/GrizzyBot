@@ -119,6 +119,23 @@ extension AppSettingsOverlayView {
         }
 
         settingsCard(
+            title: "Updates",
+            subtitle: "You have GrizzyBot \(UpdateChecker.currentVersion). It also checks once at launch."
+        ) {
+            HStack(spacing: 12) {
+                GrizzyButton(title: "Check for Updates", variant: .cream, size: .sm) {
+                    Task { await UpdateChecker.run(silent: false) }
+                }
+                Button("Open Release Page") {
+                    NSWorkspace.shared.open(UpdateChecker.releasesPage)
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 12.5))
+                .foregroundStyle(Theme.textSidebarIcon)
+            }
+        }
+
+        settingsCard(
             title: "Shared memory",
             subtitle: "Every bot reads SHARED.md. Put standing rules under ## Pin. Agents remember with scope=shared."
         ) {

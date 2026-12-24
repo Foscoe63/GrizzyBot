@@ -319,6 +319,7 @@
 		9C9926F770FB46DB5CEC74EF /* FolderWatchers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 723E31172A5A6099197A91AF /* FolderWatchers.swift */; };
 		9E2708F345079F8E2E71CDB9 /* LocalProviders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A13665DC7A54059575E9646 /* LocalProviders.swift */; };
 		9F06826BF142952C54621768 /* RoutingMemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCFB88EC861D4B73E3AE991D /* RoutingMemoryTests.swift */; };
+		9FBEBF2864B1941D0F2BFE25 /* UpdateRelease.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C90528FBFD19DD261FC7F4A /* UpdateRelease.swift */; };
 		A02FE985A6325EE069EBFACF /* AppStore+Artifacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE28CA17A83E3A3B84356CCD /* AppStore+Artifacts.swift */; };
 		A084036EA9D1A3FE50831272 /* ProductSurfaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 046251ABA24371B25741F1D9 /* ProductSurfaceTests.swift */; };
 		A1752ECC2E09E44F7174B4D6 /* McpCatalogPromote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C056F8276A70A11729EAE82 /* McpCatalogPromote.swift */; };
@@ -371,6 +372,7 @@
 		BAA83BD3B6F882B9D61D60EA /* MessageViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3759CA0FED3BDA9EF99C2D0 /* MessageViews.swift */; };
 		BAD5323F4D7A1D8F838F0B93 /* McpRevisionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63A1B2C9B4B81F24C21878FC /* McpRevisionTests.swift */; };
 		BB032DD5EEF1FF287A816035 /* BotChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0718490D87771C6FDE67E9D1 /* BotChatView.swift */; };
+		BC14F25582EB026A2FA1430D /* UpdateReleaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0FAB0AD024B8ED8CBBCE018 /* UpdateReleaseTests.swift */; };
 		BC401C4548603F4D49F409A6 /* GatewayObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7161F8008E7A7AB3F7381F7 /* GatewayObserver.swift */; };
 		BCD3D10C2FE03C3535AA8CF8 /* PrivateDesktopState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34952AB03D3F630F9DC29E8A /* PrivateDesktopState.swift */; };
 		BD000FA49A8E793BD2FEE385 /* AuditLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0DC3ACF3FF857D14BC98A3 /* AuditLog.swift */; };
@@ -642,6 +644,7 @@
 		1C3A08935B713279E2481C3C /* CompanionServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionServer.swift; sourceTree = "<group>"; };
 		1C5AC4FF1129762E6448CE37 /* SessionSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionSearchTests.swift; sourceTree = "<group>"; };
 		1C5D83D490089890E78F9024 /* TelegramStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelegramStoreTests.swift; sourceTree = "<group>"; };
+		1C90528FBFD19DD261FC7F4A /* UpdateRelease.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateRelease.swift; sourceTree = "<group>"; };
 		1CC89F3A27A662FBCDA4BB12 /* MLXModelLocator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MLXModelLocator.swift; sourceTree = "<group>"; };
 		1E0F64DA191F41727F055AD2 /* AppStore+Reliability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStore+Reliability.swift"; sourceTree = "<group>"; };
 		1E9D837A2F12F0FBD39FF200 /* ChannelSettingsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelSettingsViews.swift; sourceTree = "<group>"; };
@@ -921,6 +924,7 @@
 		AF7CD07E9660DBF1FBA63229 /* GovernanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GovernanceTests.swift; sourceTree = "<group>"; };
 		AFB353C359B7F74528DEC0F0 /* AgentFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentFolder.swift; sourceTree = "<group>"; };
 		B072C6653E0437DC17C4C757 /* LocalOpenAIGateway.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalOpenAIGateway.swift; sourceTree = "<group>"; };
+		B0FAB0AD024B8ED8CBBCE018 /* UpdateReleaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateReleaseTests.swift; sourceTree = "<group>"; };
 		B14F38B65A2D46D9C76AC57E /* ConfigHistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigHistoryTests.swift; sourceTree = "<group>"; };
 		B17415FAEB4BE1E798EA3A40 /* WorkspaceImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceImport.swift; sourceTree = "<group>"; };
 		B1928E6A4FE582C79FAF7C0C /* TriggerStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriggerStoreTests.swift; sourceTree = "<group>"; };
@@ -1254,6 +1258,7 @@
 				B1928E6A4FE582C79FAF7C0C /* TriggerStoreTests.swift */,
 				CE614AD33261612E993334F0 /* TriggerTests.swift */,
 				8E60B6F64E18C1D745521FDC /* TrustTests.swift */,
+				B0FAB0AD024B8ED8CBBCE018 /* UpdateReleaseTests.swift */,
 				BCBF89E54C48CA8F33CBD14F /* VoiceActivityTests.swift */,
 				81E09B63FFCCBF8AF07EF612 /* VoiceCallTests.swift */,
 				866B114E9273163BB4D7FA4B /* WorkflowTests.swift */,
@@ -1693,6 +1698,7 @@
 				C226992A83567453F322738F /* ToolWatchdog.swift */,
 				E09D476D785F2CA0DC6252C2 /* Tracing.swift */,
 				C1A4CFF6C8996CB28B412752 /* UntrustedContent.swift */,
+				1C90528FBFD19DD261FC7F4A /* UpdateRelease.swift */,
 				61B1DE73166703C222786FBA /* VoiceActivity.swift */,
 				79892C4966E8AADFAB75517F /* VoiceCall.swift */,
 				94E8B8CD07818CF42F4653A6 /* VoiceTranscript.swift */,
@@ -2204,6 +2210,7 @@
 				41DAE2A9060870E4DAB3072D /* ToolWatchdog.swift in Sources */,
 				1937585E764A3484FA032D8F /* Tracing.swift in Sources */,
 				CAD23C87FBAA340D03DDF904 /* UntrustedContent.swift in Sources */,
+				9FBEBF2864B1941D0F2BFE25 /* UpdateRelease.swift in Sources */,
 				34654E383EEABAD2E697F631 /* VoiceActivity.swift in Sources */,
 				453409C4DF82A93AFF24F6C5 /* VoiceCall.swift in Sources */,
 				99B19CB6BCC3267FADB8A1C7 /* VoiceTranscript.swift in Sources */,
@@ -2348,6 +2355,7 @@
 				E711EDFFB2F092363EC0D2B8 /* TriggerStoreTests.swift in Sources */,
 				E68E95B5154132F36AEC1E72 /* TriggerTests.swift in Sources */,
 				F6DC7974415F27FE996646A6 /* TrustTests.swift in Sources */,
+				BC14F25582EB026A2FA1430D /* UpdateReleaseTests.swift in Sources */,
 				5A91E8D535467BCD2D920F16 /* VoiceActivityTests.swift in Sources */,
 				02A1C5C05C4791D28D3243EA /* VoiceCallTests.swift in Sources */,
 				45E3CE40BB2B202A924B2C2D /* WorkflowTests.swift in Sources */,
