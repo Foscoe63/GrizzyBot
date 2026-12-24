@@ -514,9 +514,12 @@ extension AgentToolCatalog {
         )
         add(
             "config_manage",
-            description: "Look up or change a few safe app settings for the person (appearance, menu bar, memory gate, queue mode, stall timeout, on-device privacy detection). Actions: list, get, set, history, revert. Every set or revert stops on an approval card the person must answer; never claim a change happened before they approve. Privacy rules, permissions, secrets and policies cannot be changed here.",
+            description: "Look up or change a few safe app settings for the person (appearance, menu bar, memory gate, queue mode, stall timeout, on-device privacy detection), and switch tools and skills on or off for yourself or another bot. Actions: list, get, set, history, revert, tools (show what is on and off), enable, disable. To switch several at once, pass them all in one call. Every set, revert, enable or disable stops on an approval card the person must answer; never claim a change happened before they approve. Privacy rules, permissions, secrets and policies cannot be changed here.",
             properties: [
-                "action": stringProp("list, get, set, history, or revert"),
+                "action": stringProp("list, get, set, history, revert, tools, enable, or disable"),
+                "tools": stringProp("Comma-separated tool ids (enable, disable)"),
+                "skills": stringProp("Comma-separated skill ids (enable, disable)"),
+                "bot": stringProp("Bot name for tools, enable, disable; empty = yourself"),
                 "key": stringProp("Setting key (get, set)"),
                 "value": stringProp("New value (set)"),
                 "id": stringProp("History id (revert)"),

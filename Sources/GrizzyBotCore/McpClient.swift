@@ -867,10 +867,11 @@ final class McpStdioSession: McpSession, @unchecked Sendable {
     }
 
     private func startReading() {
-        stderr.readabilityHandler = { [weak self] handle in
-            let chunk = handle.availableData
-            guard !chunk.isEmpty, let self else { return }
-            self.queue.async { self.stderrBytes.append(chunk) }
+        stderr.readabilityHandler = { [weak self] _ in
+            guard let self else { return }
+            // Read and append in one step on `queue`. Reading here and appending later lets the
+            // exit handler run in between, find the pipe empty and report no stderr.
+            self.queue.sync { _ = self.readStderr() }
         }
         stdout.readabilityHandler = { [weak self] handle in
             let chunk = handle.availableData
@@ -897,8 +898,22 @@ final class McpStdioSession: McpSession, @unchecked Sendable {
 
     private func drainStderr() {
         stderr.readabilityHandler = nil
-        let rest = stderr.availableData
-        if !rest.isEmpty { stderrBytes.append(rest) }
+        // Bounded: a surviving child process could keep writing to the pipe.
+        var reads = 0
+        while reads < 64, readStderr() { reads += 1 }
+    }
+
+    /// Appends whatever stderr has ready, without blocking. False when there was nothing to read.
+    private func readStderr() -> Bool {
+        var descriptor = pollfd(fd: stderr.fileDescriptor, events: Int16(POLLIN), revents: 0)
+        guard poll(&descriptor, 1, 0) > 0 else { return false }
+        let chunk = stderr.availableData
+        if chunk.isEmpty {
+            stderr.readabilityHandler = nil  // end of file
+            return false
+        }
+        stderrBytes.append(chunk)
+        return true
     }
 
     private func ingest(_ chunk: Data) {

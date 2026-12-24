@@ -26,6 +26,21 @@ extension AppStore {
     /// The note for a run that starts after a takeover request, once. Nil when none is outstanding.
     func takeoverResumeNote(botId: String) -> String? {
         guard let progress = takeoverProgress.removeValue(forKey: botId) else { return nil }
+        // Asking for a takeover locks the bot out. If the person never took the screen and the bot is
+        // running again, hand control back, or every computer tool stays refused.
+        if !progress.taken, var computer = computers[botId], computer.controlHolder == .user {
+            computer.controlHolder = .bot
+            computers[botId] = computer
+            recordAudit(
+                type: .computerControlReleased,
+                botId: botId,
+                tool: nil,
+                reason: "Takeover request was not accepted.",
+                allowed: true,
+                forwarded: true
+            )
+            save()
+        }
         return TakeoverResume.note(progress)
     }
 }

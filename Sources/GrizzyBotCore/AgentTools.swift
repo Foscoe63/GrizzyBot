@@ -351,7 +351,7 @@ public enum AgentToolCatalog {
         .init(id: "import_skills", label: "Import skills", subtitle: "Copy SKILL.md folders into GrizzyBot"),
         .init(id: "skill_propose", label: "Propose skill", subtitle: "Draft a reusable skill for you to review"),
         .init(id: "routine_manage", label: "Routines", subtitle: "Create, list, pause, or delete this bot's scheduled routines"),
-        .init(id: "config_manage", label: "App settings", subtitle: "Change a few safe app settings for you, after you approve each change"),
+        .init(id: "config_manage", label: "App settings", subtitle: "Change safe app settings and tool or skill switches, after you approve each change"),
         .init(id: "team_map", label: "Team map", subtitle: "See and organize departments and which bot sits in each, after you approve changes"),
         .init(id: "workflow_run", label: "Workflows", subtitle: "Run saved multi-step workflows"),
         .init(id: "generate_image", label: "Make images", subtitle: "Create pictures on this Mac with Apple Image Playground"),

@@ -1,6 +1,6 @@
 import Foundation
 
-// `config_manage`: a bot changes a handful of safe app settings for the person. Every change stops on an
+// `config_manage`: a bot changes a handful of safe app settings, or its tool and skill switches, for the person. Every change stops on an
 // approval card that only a person can answer, and every change lands in the config history so it can be
 // undone from Settings.
 extension AppStore {
@@ -9,7 +9,14 @@ extension AppStore {
         func value(_ key: String) -> String { (args.stringValue(key) ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
         switch value("action").lowercased() {
         case "list", "":
-            return AgentToolCallResult(output: "Settings you can change:\n" + ConfigAssistant.describe(appConfig))
+            return AgentToolCallResult(output: "Settings you can change:\n" + ConfigAssistant.describe(appConfig)
+                + "\n\nTool and skill switches: action=tools lists them; action=enable or disable changes them (tools, skills, bot).")
+        case "tools":
+            return botSwitchList(bot: bot, target: value("bot"))
+        case "enable", "disable":
+            return setBotSwitches(
+                bot: bot, target: value("bot"), enabled: value("action").lowercased() == "enable",
+                argumentsJSON: argumentsJSON, approved: approved, taint: taint)
         case "get":
             guard let current = ConfigAssistant.value(of: value("key"), in: appConfig) else {
                 return AgentToolCallResult(output: ConfigAssistant.Failure.unknownKey(value("key")).localizedDescription)
@@ -44,8 +51,91 @@ extension AppStore {
             }
             return AgentToolCallResult(output: revertConfigChange(id: change.id) ? "Undone." : "That change could not be undone.")
         default:
-            return AgentToolCallResult(output: "action must be list, get, set, history, or revert.")
+            return AgentToolCallResult(output: "action must be list, get, set, history, revert, tools, enable, or disable.")
         }
+    }
+}
+
+// Tool and skill switches: the same ones as the profile editor. Turning any on or off stops on an
+// approval card, so a bot can't widen or narrow what it may do without a person agreeing.
+extension AppStore {
+    private func switchTarget(_ target: String, default bot: Bot) -> Bot? {
+        if target.isEmpty { return bots.first { $0.id == bot.id } }
+        return bots.first { $0.id == target || $0.name.caseInsensitiveCompare(target) == .orderedSame }
+    }
+
+    func botSwitchList(bot: Bot, target: String) -> AgentToolCallResult {
+        guard let subject = switchTarget(target, default: bot) else {
+            return AgentToolCallResult(output: "No bot named “\(target)”.")
+        }
+        let tools = knownToolIds.filter { !AgentToolCatalog.unswitchedIds.contains($0) }
+        let on = tools.filter { subject.enabledTools.contains($0) }
+        let off = tools.filter { !subject.enabledTools.contains($0) }
+        let skillIds = skills.map(\.id)
+        func joined(_ ids: [String]) -> String { ids.isEmpty ? "none" : ids.joined(separator: ", ") }
+        return AgentToolCallResult(output: """
+            \(subject.name)
+            Tools on (\(on.count)): \(joined(on))
+            Tools off (\(off.count)): \(joined(off))
+            Skills on: \(joined(skillIds.filter { subject.enabledSkills.contains($0) }))
+            Skills off: \(joined(skillIds.filter { !subject.enabledSkills.contains($0) }))
+            Tools not listed are always on.
+            """)
+    }
+
+    func setBotSwitches(bot: Bot, target: String, enabled: Bool, argumentsJSON: String, approved: Bool, taint: RunTaint?) -> AgentToolCallResult {
+        guard let subject = switchTarget(target, default: bot) else {
+            return AgentToolCallResult(output: "No bot named “\(target)”.")
+        }
+        let args = JSONValue.parseObject(argumentsJSON)
+        func list(_ key: String) -> [String] {
+            let raw: [String]
+            switch args[key] {
+            case .array(let items)?: raw = items.compactMap { if case .string(let s) = $0 { return s } else { return nil } }
+            case .string(let s)?: raw = s.split(whereSeparator: { $0 == "," || $0.isNewline }).map(String.init)
+            default: raw = []
+            }
+            var seen = Set<String>()
+            return raw.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty && seen.insert($0).inserted }
+        }
+        let wantedTools = list("tools"), wantedSkills = list("skills")
+        guard !wantedTools.isEmpty || !wantedSkills.isEmpty else {
+            return AgentToolCallResult(output: "Give tools and/or skills as comma-separated ids. action=tools lists them.")
+        }
+        let known = Set(knownToolIds).subtracting(AgentToolCatalog.unswitchedIds)
+        let knownSkills = Set(skills.map(\.id))
+        let unknown = wantedTools.filter { !known.contains($0) } + wantedSkills.filter { !knownSkills.contains($0) }
+        guard unknown.isEmpty else {
+            return AgentToolCallResult(output: "Nothing changed. Not a switchable tool or skill: \(unknown.joined(separator: ", ")). Use action=tools.")
+        }
+        // Switching this one off would leave the bot unable to switch anything back on.
+        if !enabled, subject.id == bot.id, wantedTools.contains("config_manage") {
+            return AgentToolCallResult(output: "Nothing changed. You can't switch off your own config_manage; leave it out and try again.")
+        }
+        let tools = wantedTools.filter { subject.enabledTools.contains($0) != enabled }
+        let skillChanges = wantedSkills.filter { subject.enabledSkills.contains($0) != enabled }
+        guard !tools.isEmpty || !skillChanges.isEmpty else {
+            return AgentToolCallResult(output: "Already \(enabled ? "on" : "off"); nothing to change.")
+        }
+        var parts: [String] = []
+        if !tools.isEmpty { parts.append("\(tools.count) tools: \(tools.joined(separator: ", "))") }
+        if !skillChanges.isEmpty { parts.append("\(skillChanges.count) skills: \(skillChanges.joined(separator: ", "))") }
+        let summary = "\(enabled ? "Enable" : "Disable") for \(subject.name) — \(parts.joined(separator: "; "))"
+        if !approved {
+            let why = taint?.isTainted == true ? " (this run has read outside content)" : ""
+            return humanGate(tool: "config.change", detail: summary + why, argumentsJSON: argumentsJSON)
+        }
+        guard let idx = bots.firstIndex(where: { $0.id == subject.id }) else {
+            return AgentToolCallResult(output: "That bot is gone.")
+        }
+        for id in tools { bots[idx].setTool(id, enabled: enabled) }
+        for id in skillChanges { bots[idx].setSkill(id, enabled: enabled) }
+        bots[idx].updatedAt = .now
+        save()
+        return AgentToolCallResult(
+            output: "Done. \(summary). Takes effect on the next message.",
+            blocks: [.card(lines: [CardLine(k: enabled ? "enabled" : "disabled", v: (tools + skillChanges).joined(separator: ", "))])]
+        )
     }
 }
 

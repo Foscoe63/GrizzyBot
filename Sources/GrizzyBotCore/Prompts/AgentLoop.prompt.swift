@@ -20,7 +20,7 @@ extension AgentLoop {
                 ("routine_manage", "Routines page: create, list, pause or delete scheduled routines"),
                 ("team_map", "Team map: list teams and their bots, create/rename/delete teams, move bots, set team instructions"),
                 ("board_tickets", "Ticket board: list tickets (also ticket_get, ticket_create, ticket_update, ticket_comment)"),
-                ("config_manage", "App settings: list, read or change safe settings"),
+                ("config_manage", "App settings: change safe settings; switch tools and skills on or off"),
                 ("get_bot_instructions", "Other bots: read and update their instructions (update_bot)"),
             ].filter { have.contains($0.0) }
             guard !lines.isEmpty else { return nil }

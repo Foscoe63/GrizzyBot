@@ -58,6 +58,20 @@ public struct BotHomeStore: Sendable {
         return try read(botId: botId, path: path)
     }
 
+    /// The file behind a `readFlexible` path, for readers that need bytes rather than text.
+    public func fileURLFlexible(botId: String, path: String) throws -> URL {
+        if Self.isHostPath(path) {
+            let url = try Self.hostURL(path)
+            var isDir: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) else {
+                throw BotHomeError.notFound(path)
+            }
+            if isDir.boolValue { throw BotHomeError.wrongType(path) }
+            return url
+        }
+        return try resolveExisting(botId: botId, relative: path, mustBeDirectory: false)
+    }
+
     /// Bot-home directory, or an absolute/`~` folder on this Mac.
     public func listFlexible(botId: String, directory: String = "") throws -> [Entry] {
         if Self.isHostPath(directory) {

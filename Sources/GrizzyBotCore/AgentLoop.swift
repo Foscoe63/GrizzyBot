@@ -1106,7 +1106,7 @@ public enum AgentLoop {
                     model: activeEndpoint.model
                 )
                 if result.imageJPEGBase64 != nil, !vision {
-                    output += "\n[screenshot captured as pixels; this model cannot view images — use accessibility/UI text from the tool result.]"
+                    output += "\n[screenshot captured as pixels; this model cannot view images. You have NOT seen it: rely only on the text in the tool result, and never describe or guess what is on screen.]"
                 }
                 if result.pause == nil, !result.endTurn, UntrustedContent.isExternal(tool: call.name) {
                     output = UntrustedContent.wrap(output, tool: call.name)
