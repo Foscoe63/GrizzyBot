@@ -1,24 +1,23 @@
 import AppKit
 import Foundation
+import GrizzyBotCore
+import SwiftUI
 
 /// Asks GitHub for the latest published release and compares it with the running version.
-/// Nothing is downloaded or installed: the person is sent to the release page.
+/// The person can download the disk image or visit the release page; nothing is installed for them.
 enum UpdateChecker {
     static let latestReleaseAPI = URL(string: "https://api.github.com/repos/Foscoe63/GrizzyBot/releases/latest")!
     static let releasesPage = URL(string: "https://github.com/Foscoe63/GrizzyBot/releases")!
 
     enum Outcome: Sendable {
         case upToDate(current: String)
-        case available(current: String, latest: String, url: URL)
+        case available(current: String, release: UpdateRelease)
         case failed(String)
     }
 
-    private struct Release: Decodable {
-        let tag_name: String
-        let html_url: URL
-    }
-
     @MainActor private static var didAutoCheck = false
+    @MainActor private static var downloadTask: URLSessionDownloadTask?
+    @MainActor private static var downloadPanel: NSPanel?
 
     static var currentVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
@@ -37,28 +36,13 @@ enum UpdateChecker {
             guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
                 return .failed("GitHub returned an unexpected response.")
             }
-            let release = try JSONDecoder().decode(Release.self, from: data)
-            let latest = release.tag_name.trimmingCharacters(in: CharacterSet(charactersIn: "vV"))
-            return isNewer(latest, than: current)
-                ? .available(current: current, latest: latest, url: release.html_url)
+            let release = try JSONDecoder().decode(UpdateRelease.self, from: data)
+            return UpdateRelease.isNewer(release.version, than: current)
+                ? .available(current: current, release: release)
                 : .upToDate(current: current)
         } catch {
             return .failed(error.localizedDescription)
         }
-    }
-
-    /// Dotted numeric comparison ("0.18.0" < "0.19"); missing parts count as 0.
-    static func isNewer(_ a: String, than b: String) -> Bool {
-        func parts(_ s: String) -> [Int] {
-            s.split(separator: "-").first.map(String.init)?
-                .split(separator: ".").map { Int($0) ?? 0 } ?? []
-        }
-        let x = parts(a), y = parts(b)
-        for i in 0..<max(x.count, y.count) {
-            let l = i < x.count ? x[i] : 0, r = i < y.count ? y[i] : 0
-            if l != r { return l > r }
-        }
-        return false
     }
 
     /// Runs a check and tells the person the result. `silent` suppresses "up to date" and errors
@@ -72,22 +56,111 @@ enum UpdateChecker {
         let outcome = await check()
         let alert = NSAlert()
         switch outcome {
-        case .available(let current, let latest, let url):
-            alert.messageText = "GrizzyBot \(latest) is available"
-            alert.informativeText = "You have \(current). Open the release page to download the update."
+        case .available(let current, let release):
+            alert.messageText = "GrizzyBot \(release.version) is available"
+            let image = release.diskImage
+            alert.informativeText = image == nil
+                ? "You have \(current). Open the release page to download the update."
+                : "You have \(current). The update can be saved to your Downloads folder."
+            if image != nil { alert.addButton(withTitle: "Download") }
             alert.addButton(withTitle: "Open Release Page")
             alert.addButton(withTitle: "Later")
             NSApplication.shared.activate(ignoringOtherApps: true)
-            if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(url) }
+            let choice = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+            if let image, choice == 0 {
+                download(image)
+            } else if choice == (image == nil ? 0 : 1) {
+                NSWorkspace.shared.open(release.pageURL)
+            }
         case .upToDate(let current):
             guard !silent else { return }
             alert.messageText = "GrizzyBot is up to date"
             alert.informativeText = "You have the latest version (\(current))."
-            alert.runModal()
+            alert.addButton(withTitle: "OK")
+            alert.addButton(withTitle: "Open Release Page")
+            if alert.runModal() == .alertSecondButtonReturn { NSWorkspace.shared.open(releasesPage) }
         case .failed(let message):
             guard !silent else { return }
             alert.messageText = "Couldn't check for updates"
             alert.informativeText = message
+            alert.addButton(withTitle: "Open Release Page")
+            alert.addButton(withTitle: "OK")
+            if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(releasesPage) }
+        }
+    }
+
+    /// Saves the disk image to Downloads, showing progress, then opens it.
+    @MainActor
+    private static func download(_ asset: UpdateRelease.Asset) {
+        if downloadTask != nil {
+            downloadPanel?.makeKeyAndOrderFront(nil)
+            return
+        }
+        let task = makeDownloadTask(asset) { result in
+            Task { @MainActor in finishDownload(result) }
+        }
+        downloadTask = task
+
+        let view = VStack(alignment: .trailing, spacing: 12) {
+            ProgressView(task.progress)
+            Button("Cancel") { task.cancel() }
+        }
+        .padding(20)
+        .frame(width: 360)
+        let panel = NSPanel(contentViewController: NSHostingController(rootView: view))
+        panel.styleMask = [.titled]
+        panel.title = "Downloading \(asset.name)"
+        panel.isReleasedWhenClosed = false
+        panel.hidesOnDeactivate = false
+        panel.center()
+        panel.makeKeyAndOrderFront(nil)
+        downloadPanel = panel
+
+        task.resume()
+    }
+
+    /// Built outside the main actor: URLSession calls back on its own queue, and the temporary
+    /// file is deleted as soon as that callback returns.
+    private nonisolated static func makeDownloadTask(
+        _ asset: UpdateRelease.Asset,
+        completion: @escaping @Sendable (Result<URL, any Error>) -> Void
+    ) -> URLSessionDownloadTask {
+        URLSession.shared.downloadTask(with: asset.url) { temporary, response, error in
+            completion(Result {
+                if let error { throw error }
+                guard let temporary, (response as? HTTPURLResponse)?.statusCode == 200 else {
+                    throw URLError(.badServerResponse)
+                }
+                let folder = try FileManager.default.url(
+                    for: .downloadsDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+                )
+                return try UpdateRelease.fileDownload(at: temporary, asset: asset, into: folder)
+            })
+        }
+    }
+
+    @MainActor
+    private static func finishDownload(_ result: Result<URL, any Error>) {
+        downloadTask = nil
+        downloadPanel?.close()
+        downloadPanel = nil
+
+        let alert = NSAlert()
+        switch result {
+        case .success(let file):
+            guard NSWorkspace.shared.open(file) else {
+                NSWorkspace.shared.activateFileViewerSelecting([file])
+                return
+            }
+            alert.messageText = "Update downloaded"
+            alert.informativeText = "Quit GrizzyBot, then drag the new version from \(file.lastPathComponent) to Applications."
+            alert.addButton(withTitle: "Quit GrizzyBot")
+            alert.addButton(withTitle: "Later")
+            if alert.runModal() == .alertFirstButtonReturn { NSApplication.shared.terminate(nil) }
+        case .failure(let error):
+            if (error as? URLError)?.code == .cancelled { return }
+            alert.messageText = "Couldn't download the update"
+            alert.informativeText = error.localizedDescription
             alert.addButton(withTitle: "Open Release Page")
             alert.addButton(withTitle: "OK")
             if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(releasesPage) }

@@ -4,6 +4,7 @@ User-visible changes, newest first. The current version lives in `project.yml`.
 
 ## Unreleased
 
+- **Download updates from the app.** When a newer version exists, *Download* saves the disk image to your Downloads folder, checks it against GitHub's checksum and opens it; you drag the app to Applications yourself. The *up to date* message now has an *Open Release Page* button too. *Settings → General → Updates* has the same check and a link to the release page.
 - **Unload a Local MLX model.** The Local MLX panel and the menu bar show the model held in memory, with an Unload button. If a reply is being generated, it unloads when the reply finishes.
 
 ## 0.22.0 — Whisper dictation
