@@ -2,6 +2,10 @@
 
 User-visible changes, newest first. The current version lives in `project.yml`.
 
+## Unreleased
+
+- **Fuzzy critter avatars.** Bots wear one of sixteen critters in place of the coloured shapes with a visor. Choose one in a bot's settings, or upload your own picture as before. The six shapes are gone.
+
 ## 0.23.0 — Update downloads, Local MLX unload
 
 - **Download updates from the app.** When a newer version exists, *Download* saves the disk image to your Downloads folder, checks it against GitHub's checksum and opens it; you drag the app to Applications yourself. The *up to date* message now has an *Open Release Page* button too. *Settings → General → Updates* has the same check and a link to the release page.

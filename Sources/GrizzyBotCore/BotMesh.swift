@@ -1,23 +1,19 @@
 import Foundation
 
-// MARK: - Avatar shapes
+// MARK: - Avatar critters
 
-/// Body shape for a bot's avatar (the visor and colour sit on top of it).
-/// Raw values are persisted in `Bot.avatarShape`; nil means the default circle.
-public enum BotAvatarShape: String, Codable, Sendable, CaseIterable, Identifiable {
-    case circle
-    case squircle
-    case pill
-    case hexagon
-    case triangle
-    case diamond
+/// The bundled critter pictures a bot can wear, numbered from 1.
+public enum BotCritter {
+    public static let all = Array(1...16)
 
-    public var id: String { rawValue }
+    public static func resourceName(_ number: Int) -> String { String(format: "critter%02d", number) }
 
-    public var label: String { rawValue.capitalized }
-
-    public static func resolve(_ raw: String?) -> BotAvatarShape {
-        raw.flatMap(BotAvatarShape.init(rawValue:)) ?? .circle
+    /// The bot's chosen critter, or one picked from its id that stays the same between launches.
+    public static func resolve(_ chosen: Int?, botId: String) -> Int {
+        if let chosen, all.contains(chosen) { return chosen }
+        // Not `hashValue`: Swift seeds it afresh on every launch.
+        let hash = botId.utf8.reduce(UInt64(5381)) { $0 &* 33 &+ UInt64($1) }
+        return all[Int(hash % UInt64(all.count))]
     }
 }
 

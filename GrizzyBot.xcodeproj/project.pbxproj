@@ -60,6 +60,7 @@
 		15EF113D3AA754B3C9F7A28C /* ImageGeneration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83751FE9134E50B6FEDCDB25 /* ImageGeneration.swift */; };
 		16262B0C5A69C1B54B4B2FA9 /* CompanionServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C3A08935B713279E2481C3C /* CompanionServer.swift */; };
 		1729FA0C2450761B5CAFE4FC /* RunProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 851B1097857C0BC285C0A0B4 /* RunProgress.swift */; };
+		17BE33C98602C1E7AD2CB850 /* Critters in Resources */ = {isa = PBXBuildFile; fileRef = 504C4D29080A82A3FA0FB324 /* Critters */; };
 		1871E531EC5A6A9454E8AB7D /* CalendarReadQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF0100BD8884A3B19A1B5A40 /* CalendarReadQuery.swift */; };
 		1937585E764A3484FA032D8F /* Tracing.swift in Sources */ = {isa = PBXBuildFile; fileRef = E09D476D785F2CA0DC6252C2 /* Tracing.swift */; };
 		19E4F803C82D8ECB96EEA58F /* CrashReporting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54109B48A948CCE11C2134C9 /* CrashReporting.swift */; };
@@ -750,6 +751,7 @@
 		4EF076311B1E85DE972687A2 /* SentryScrubber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SentryScrubber.swift; sourceTree = "<group>"; };
 		4F132427FF5F0E4A90DB18F7 /* GrizzyBotUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GrizzyBotUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		4F57B3C6AA1237340AF52728 /* BotLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotLookup.swift; sourceTree = "<group>"; };
+		504C4D29080A82A3FA0FB324 /* Critters */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Critters; path = Sources/GrizzyBot/Resources/Critters; sourceTree = SOURCE_ROOT; };
 		5058A35363CD0724F3DCE03F /* KnowledgeIndexTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnowledgeIndexTests.swift; sourceTree = "<group>"; };
 		5163123BEFAA8B7F31019EA2 /* DemoRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoRecorder.swift; sourceTree = "<group>"; };
 		517B8FBB88A619305FBC9902 /* AppStore+RoutineTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStore+RoutineTool.swift"; sourceTree = "<group>"; };
@@ -1372,6 +1374,7 @@
 			isa = PBXGroup;
 			children = (
 				3FE866C9830374F9EE4A4D1E /* ArtifactRuntime */,
+				504C4D29080A82A3FA0FB324 /* Critters */,
 				597B2D3E56F625B5F3B4A110 /* Themes */,
 			);
 			path = Resources;
@@ -1946,6 +1949,7 @@
 			files = (
 				6CF70A06248892BE179A0257 /* ArtifactRuntime in Resources */,
 				24D6710085EB943440D0877F /* Assets.xcassets in Resources */,
+				17BE33C98602C1E7AD2CB850 /* Critters in Resources */,
 				E4F3BD3803680BFF3610700C /* Themes in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

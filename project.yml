@@ -171,6 +171,10 @@ targets:
       - path: Sources/GrizzyBot/Resources/Themes
         type: folder
         buildPhase: resources
+      # Bot avatar pictures, looked up in `Critters` by CritterImages.
+      - path: Sources/GrizzyBot/Resources/Critters
+        type: folder
+        buildPhase: resources
       - path: Sources/GrizzyBotRoutineAgent/com.grizzybot.routine-agent.plist
         buildPhase:
           copyFiles:

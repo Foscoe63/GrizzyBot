@@ -98,21 +98,22 @@ extension RightPanelView {
 
     func avatarControls(_ bot: Bot) -> some View {
         VStack(spacing: 10) {
-            HStack(spacing: 8) {
-                ForEach(BotAvatarShape.allCases) { shape in
-                    let selected = BotAvatarShape.resolve(bot.avatarShape) == shape
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(36), spacing: 4), count: 8), spacing: 4) {
+                ForEach(BotCritter.all, id: \.self) { number in
+                    let selected = bot.avatarImageRev == nil
+                        && BotCritter.resolve(bot.avatarCritter, botId: bot.id) == number
                     Button {
-                        store.setAvatarShape(botId: bot.id, shape: shape)
+                        store.clearAvatarImage(botId: bot.id)
+                        store.setAvatarCritter(botId: bot.id, critter: number)
                     } label: {
-                        AvatarBodyShape(shape)
-                            .fill(Color(hex: bot.color))
-                            .frame(width: 22, height: 22)
-                            .padding(5)
-                            .background(selected ? Theme.bgHoverRow : Color.clear)
-                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        CritterView(number: number, color: bot.color)
+                            .frame(width: 30, height: 30)
+                            .padding(3)
+                            .overlay(Circle().stroke(selected ? Color(hex: bot.color) : .clear, lineWidth: 2))
                     }
                     .buttonStyle(.plain)
-                    .help(shape.label)
+                    .help("Critter \(number)")
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
             HStack(spacing: 14) {
