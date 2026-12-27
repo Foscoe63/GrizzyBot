@@ -2,95 +2,65 @@ import AppKit
 import GrizzyBotCore
 import SwiftUI
 
-/// Bot avatar: a body shape in the bot's colour with the visor face on top
-/// (HANDOFF §5.3), or an uploaded picture clipped to the same shape.
+/// Bot avatar: an uploaded picture, in a circle, or else the bot's critter cut out.
 struct BotAvatarView: View {
     let bot: Bot
     var size: CGFloat = 38
     @Environment(AppStore.self) private var store
 
     var body: some View {
-        let shape = AvatarBodyShape(BotAvatarShape.resolve(bot.avatarShape))
-        ZStack {
+        Group {
             if let image = AvatarImageCache.image(for: bot, url: store.avatarImageURL(for: bot)) {
                 Image(nsImage: image)
                     .resizable()
                     .scaledToFill()
                     .frame(width: size, height: size)
-                    .clipShape(shape)
+                    .clipShape(Circle())
             } else {
-                shape.fill(Color(hex: bot.color))
-                visor
-                    .scaleEffect(visorScale(for: BotAvatarShape.resolve(bot.avatarShape)))
-                    .offset(y: bot.avatarShape == BotAvatarShape.triangle.rawValue ? size * 0.12 : 0)
+                CritterView(number: BotCritter.resolve(bot.avatarCritter, botId: bot.id))
             }
         }
         .frame(width: size, height: size)
     }
+}
 
-    /// Pointed shapes have less room at the sides than a circle does.
-    private func visorScale(for shape: BotAvatarShape) -> CGFloat {
-        switch shape {
-        case .triangle: return 0.62
-        case .diamond: return 0.72
-        case .hexagon: return 0.88
-        case .circle, .squircle, .pill: return 1
+/// One bundled critter, a cut-out drawn with nothing behind it.
+struct CritterView: View {
+    let number: Int
+
+    var body: some View {
+        if let image = CritterImages.image(number) {
+            Image(nsImage: image)
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
         }
-    }
-
-    private var visor: some View {
-        let visorHeight = size * 0.40
-        let dot = max(3, size * 0.1)
-        let gap = max(4, size * 0.13)
-        return RoundedRectangle(cornerRadius: visorHeight * 0.55, style: .continuous)
-            .fill(Color(red: 12 / 255, green: 12 / 255, blue: 14 / 255).opacity(0.78))
-            .frame(width: size * 0.68, height: visorHeight)
-            .overlay {
-                HStack(spacing: gap) {
-                    Circle().fill(Color.white).frame(width: dot, height: dot)
-                    Circle().fill(Color.white).frame(width: dot, height: dot)
-                }
-            }
     }
 }
 
-/// Path for each `BotAvatarShape`, inscribed in the square it is given.
-struct AvatarBodyShape: Shape {
-    let kind: BotAvatarShape
+/// The critter pictures in `Resources/Critters` (sources are listed in SOURCES.md there).
+@MainActor
+enum CritterImages {
+    private static let cache = NSCache<NSString, NSImage>()
 
-    init(_ kind: BotAvatarShape) { self.kind = kind }
-
-    func path(in rect: CGRect) -> Path {
-        let s = min(rect.width, rect.height)
-        let r = CGRect(x: rect.midX - s / 2, y: rect.midY - s / 2, width: s, height: s)
-        switch kind {
-        case .circle:
-            return Path(ellipseIn: r)
-        case .squircle:
-            return RoundedRectangle(cornerRadius: s * 0.32, style: .continuous).path(in: r)
-        case .pill:
-            let h = s * 0.78
-            let pill = CGRect(x: r.minX, y: r.midY - h / 2, width: s, height: h)
-            return RoundedRectangle(cornerRadius: h / 2, style: .continuous).path(in: pill)
-        case .hexagon:
-            return polygon(r, sides: 6, rotation: .pi / 2)
-        case .triangle:
-            return polygon(r, sides: 3, rotation: -.pi / 2, inset: 0.92)
-        case .diamond:
-            return polygon(r, sides: 4, rotation: -.pi / 2)
-        }
+    static func image(_ number: Int) -> NSImage? {
+        let name = BotCritter.resourceName(number)
+        if let hit = cache.object(forKey: name as NSString) { return hit }
+        guard let url = url(name), let image = NSImage(contentsOf: url) else { return nil }
+        cache.setObject(image, forKey: name as NSString)
+        return image
     }
 
-    private func polygon(_ r: CGRect, sides: Int, rotation: Double, inset: Double = 1) -> Path {
-        let radius = r.width / 2 * inset
-        var path = Path()
-        for i in 0..<sides {
-            let angle = rotation + Double(i) * 2 * .pi / Double(sides)
-            let p = CGPoint(x: r.midX + radius * cos(angle), y: r.midY + radius * sin(angle))
-            i == 0 ? path.move(to: p) : path.addLine(to: p)
+    /// Bundled by Xcode at `Contents/Resources/Critters`, or by SwiftPM inside its resource bundle.
+    private static func url(_ name: String) -> URL? {
+        if let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "Critters") {
+            return url
         }
-        path.closeSubpath()
-        return path
+        #if SWIFT_PACKAGE
+        return Bundle.module.url(forResource: name, withExtension: "png", subdirectory: "Critters")
+        #else
+        return nil
+        #endif
     }
 }
 

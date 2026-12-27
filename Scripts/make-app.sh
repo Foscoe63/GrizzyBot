@@ -135,6 +135,10 @@ done
 [[ -s "$APP/Contents/Resources/Themes/noir-gold-background.webp" ]] \
   || fail "noir-gold-background.webp missing — the Noir Gold theme would lose its background"
 
+# Bot avatar pictures. Without them every bot is a plain coloured circle.
+[[ -s "$APP/Contents/Resources/Critters/critter16.png" ]] \
+  || fail "critter pictures missing — bots would have blank avatars"
+
 [[ -x "$APP/Contents/MacOS/GrizzyBotRoutineAgent" ]] \
   || fail "the routine agent is not embedded — background routines would not run"
 

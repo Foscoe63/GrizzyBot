@@ -75,8 +75,8 @@ public struct Bot: Codable, Sendable, Hashable, Identifiable {
     public var desktopFolderModes: [String: DesktopFolderMode] = [:]
     /// The Private desktop has no network at all, so nothing it can read can be sent out.
     public var desktopNoNetwork: Bool = false
-    /// `BotAvatarShape` raw value; nil is the default circle.
-    public var avatarShape: String?
+    /// `BotCritter` number; nil picks one from the bot's id.
+    public var avatarCritter: Int?
     /// Bumped whenever an uploaded avatar image changes; nil means no image.
     public var avatarImageRev: Int?
     /// Tried in order when the bot's model fails (provider down, bad key, rate limit).
@@ -135,7 +135,7 @@ public struct Bot: Codable, Sendable, Hashable, Identifiable {
         workingFolder: String? = nil,
         grantedFolderIds: [String] = [],
         desktopFolderIds: [String] = [],
-        avatarShape: String? = nil,
+        avatarCritter: Int? = nil,
         avatarImageRev: Int? = nil
     ) {
         self.id = id
@@ -176,12 +176,12 @@ public struct Bot: Codable, Sendable, Hashable, Identifiable {
         self.workingFolder = workingFolder
         self.grantedFolderIds = grantedFolderIds
         self.desktopFolderIds = desktopFolderIds
-        self.avatarShape = avatarShape
+        self.avatarCritter = avatarCritter
         self.avatarImageRev = avatarImageRev
     }
 
     enum CodingKeys: String, CodingKey {
-        case avatarShape, avatarImageRev
+        case avatarCritter, avatarImageRev
         case id, name, title, description, instructions, color, notifyOnFinish, parentBotId
         case threadId, preview, status, updatedAt, createdAt
         case pinned, hidden, unread, autoApprove, shellNetwork, reviewApprovals, speakReplies, notifications, chiefOfStaff, managedDepartments
@@ -234,7 +234,7 @@ public struct Bot: Codable, Sendable, Hashable, Identifiable {
         desktopNoNetwork = try c.decodeIfPresent(Bool.self, forKey: .desktopNoNetwork) ?? false
         goal = try c.decodeIfPresent(String.self, forKey: .goal)
         goalState = try c.decodeIfPresent(GoalState.self, forKey: .goalState)
-        avatarShape = try c.decodeIfPresent(String.self, forKey: .avatarShape)
+        avatarCritter = try c.decodeIfPresent(Int.self, forKey: .avatarCritter)
         avatarImageRev = try c.decodeIfPresent(Int.self, forKey: .avatarImageRev)
         fallbackModels = try c.decodeIfPresent([ModelChoice].self, forKey: .fallbackModels) ?? []
         lightModel = try c.decodeIfPresent(ModelChoice.self, forKey: .lightModel)

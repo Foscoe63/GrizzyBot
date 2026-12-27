@@ -65,6 +65,8 @@ let package = Package(
                 // directory name survives into the bundle — ThemeBackdrop
                 // looks them up by subdirectory.
                 .copy("Resources/Themes"),
+                // Bot avatar pictures, looked up in `Critters` by CritterImages.
+                .copy("Resources/Critters"),
             ]
         ),
         .testTarget(
