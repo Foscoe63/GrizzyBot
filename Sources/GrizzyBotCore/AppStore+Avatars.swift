@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-// Bot avatar image and shape.
+// Bot avatar image and critter.
 extension AppStore {
     static let avatarFileName = ".avatar.png"
 
@@ -14,9 +14,9 @@ extension AppStore {
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
-    public func setAvatarShape(botId: String, shape: BotAvatarShape) {
+    public func setAvatarCritter(botId: String, critter: Int) {
         guard let idx = bots.firstIndex(where: { $0.id == botId }) else { return }
-        bots[idx].avatarShape = shape == .circle ? nil : shape.rawValue
+        bots[idx].avatarCritter = critter
         save()
     }
 

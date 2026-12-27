@@ -41,8 +41,8 @@ settings:
     MACOSX_DEPLOYMENT_TARGET: "15.0"
     CLANG_ENABLE_MODULES: YES
     ENABLE_TESTABILITY: YES
-    MARKETING_VERSION: "0.23.0"
-    CURRENT_PROJECT_VERSION: "39"
+    MARKETING_VERSION: "0.24.0"
+    CURRENT_PROJECT_VERSION: "40"
     # Match Xcode 27 recommended project settings (stops "Update to recommended settings").
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     STRING_CATALOG_GENERATE_SYMBOLS: YES
@@ -169,6 +169,10 @@ targets:
       # directory name survives into the bundle — ThemeBackdrop looks the
       # files up by subdirectory.
       - path: Sources/GrizzyBot/Resources/Themes
+        type: folder
+        buildPhase: resources
+      # Bot avatar pictures, looked up in `Critters` by CritterImages.
+      - path: Sources/GrizzyBot/Resources/Critters
         type: folder
         buildPhase: resources
       - path: Sources/GrizzyBotRoutineAgent/com.grizzybot.routine-agent.plist

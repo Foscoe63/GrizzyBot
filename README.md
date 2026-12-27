@@ -49,13 +49,17 @@
 
 > **Bring your own model.** Connect a cloud or local provider and every send runs a real tool-calling loop. Without a model, a scripted fallback still drives the UI so you can explore offline.
 >
-> **Requires** macOS 15+ · **Xcode 27** / Swift 6 · Version **0.22.0** (project format `xcode16_3` via XcodeGen)
+> **Requires** macOS 15+ · **Xcode 27** / Swift 6 · Version **0.24.0** (project format `xcode16_3` via XcodeGen)
 >
 > The version lives in `project.yml` (`MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`) and nowhere else — the Info.plist expands the build settings, and `Scripts/make-app.sh` reads them out of that file. Bump it there and run `xcodegen generate`.
 
 ---
 
 ## 🆕 What's new
+
+### 0.24.0 — Fuzzy critter avatars
+
+- **Bots wear fuzzy critters** in place of the coloured shapes. Pick one of sixteen in a bot's settings, or upload your own picture.
 
 ### 0.23.0 — Update downloads, Local MLX unload
 
@@ -233,7 +237,7 @@ Create from a template or from scratch.
 | 💻 | **Coder** | Read, edit, and run code in the bot home |
 | 🕹️ | **Operator** | Drive the in-app browser or this Mac |
 
-Each bot has a **name**, **title**, description, instructions, enabled skills and tools, optional per-bot model, visibility (private / shared), runtime (GrizzyBot loop or **AG-UI** endpoint), a private **home** folder, and an optional **working folder**. Toggles cover auto-approve, speak replies, notifications, and **Chief of Staff** (roster badge / highlight; that bot cannot be hidden or deleted). Every bot's prompt lists the other bots on this Mac, their roles, and what each can actually do (`can: web, files`), and the Chief of Staff is additionally told it owns coordination across them. By default a bot delegates only when it decides to call `message_bot`; turn on **Hand work to the best bot automatically** for the Chief of Staff and a message that clearly belongs to someone else goes to them without the model being asked (see [Delegation](#-delegation)). A bot can opt out of automatic hand-offs. Spawn child bots or a short-lived subagent from chat. Rooms group several bots in one conversation: **@mention** a member to route a message to it (`@everyone` for all); a message with no @mention goes to the member that fits it best (new rooms) or the first member (the room header menu switches this); and a reply that @mentions another member pulls that member in — capped at six turns, with no bot speaking twice. Every `message_bot` handoff is logged with its reply and outcome on the **Bot Chat** page. Each bot gets one of six avatar shapes or an uploaded picture.
+Each bot has a **name**, **title**, description, instructions, enabled skills and tools, optional per-bot model, visibility (private / shared), runtime (GrizzyBot loop or **AG-UI** endpoint), a private **home** folder, and an optional **working folder**. Toggles cover auto-approve, speak replies, notifications, and **Chief of Staff** (roster badge / highlight; that bot cannot be hidden or deleted). Every bot's prompt lists the other bots on this Mac, their roles, and what each can actually do (`can: web, files`), and the Chief of Staff is additionally told it owns coordination across them. By default a bot delegates only when it decides to call `message_bot`; turn on **Hand work to the best bot automatically** for the Chief of Staff and a message that clearly belongs to someone else goes to them without the model being asked (see [Delegation](#-delegation)). A bot can opt out of automatic hand-offs. Spawn child bots or a short-lived subagent from chat. Rooms group several bots in one conversation: **@mention** a member to route a message to it (`@everyone` for all); a message with no @mention goes to the member that fits it best (new rooms) or the first member (the room header menu switches this); and a reply that @mentions another member pulls that member in — capped at six turns, with no bot speaking twice. Every `message_bot` handoff is logged with its reply and outcome on the **Bot Chat** page. Each bot gets one of sixteen fuzzy critter avatars or an uploaded picture.
 
 <details>
 <summary><strong>📁 Home vs working folder</strong></summary>

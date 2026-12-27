@@ -68,15 +68,17 @@ struct BotMeshTests {
             Bot.self,
             from: Data(##"{"id":"a","name":"A","color":"#fff","threadId":"t"}"##.utf8)
         )
-        #expect(bot.avatarShape == nil && bot.avatarImageRev == nil)
+        #expect(bot.avatarCritter == nil && bot.avatarImageRev == nil)
         let ws = try JSONDecoder().decode(UserWorkspace.self, from: Data("{}".utf8))
         #expect(ws.botChat.isEmpty)
     }
 
-    @Test("avatar shape falls back to circle for unknown values")
-    func shapeFallback() {
-        #expect(BotAvatarShape.resolve(nil) == .circle)
-        #expect(BotAvatarShape.resolve("hexagon") == .hexagon)
-        #expect(BotAvatarShape.resolve("blob") == .circle)
+    @Test("a bot keeps its chosen critter, else gets a stable one from its id")
+    func critterChoice() {
+        #expect(BotCritter.resolve(7, botId: "a") == 7)
+        let picked = BotCritter.resolve(nil, botId: "a")
+        #expect(BotCritter.all.contains(picked))
+        #expect(BotCritter.resolve(99, botId: "a") == picked)
+        #expect(Set((0..<200).map { BotCritter.resolve(nil, botId: "bot-\($0)") }) == Set(BotCritter.all))
     }
 }
