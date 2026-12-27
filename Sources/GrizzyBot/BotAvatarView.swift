@@ -2,7 +2,7 @@ import AppKit
 import GrizzyBotCore
 import SwiftUI
 
-/// Bot avatar: an uploaded picture, or else the bot's critter on its colour, in a circle.
+/// Bot avatar: an uploaded picture, in a circle, or else the bot's critter cut out.
 struct BotAvatarView: View {
     let bot: Bot
     var size: CGFloat = 38
@@ -17,29 +17,24 @@ struct BotAvatarView: View {
                     .frame(width: size, height: size)
                     .clipShape(Circle())
             } else {
-                CritterView(number: BotCritter.resolve(bot.avatarCritter, botId: bot.id), color: bot.color)
+                CritterView(number: BotCritter.resolve(bot.avatarCritter, botId: bot.id))
             }
         }
         .frame(width: size, height: size)
     }
 }
 
-/// One bundled critter. Some are cut out, so the bot's colour shows behind them.
+/// One bundled critter, a cut-out drawn with nothing behind it.
 struct CritterView: View {
     let number: Int
-    let color: String
 
     var body: some View {
-        ZStack {
-            Circle().fill(Color(hex: color))
-            if let image = CritterImages.image(number) {
-                Image(nsImage: image)
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-            }
+        if let image = CritterImages.image(number) {
+            Image(nsImage: image)
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
         }
-        .clipShape(Circle())
     }
 }
 

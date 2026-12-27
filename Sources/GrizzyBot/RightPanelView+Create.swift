@@ -106,10 +106,12 @@ extension RightPanelView {
                         store.clearAvatarImage(botId: bot.id)
                         store.setAvatarCritter(botId: bot.id, critter: number)
                     } label: {
-                        CritterView(number: number, color: bot.color)
+                        CritterView(number: number)
                             .frame(width: 30, height: 30)
                             .padding(3)
-                            .overlay(Circle().stroke(selected ? Color(hex: bot.color) : .clear, lineWidth: 2))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                    .stroke(selected ? Color(hex: bot.color) : .clear, lineWidth: 2))
                     }
                     .buttonStyle(.plain)
                     .help("Critter \(number)")

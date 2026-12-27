@@ -1,7 +1,7 @@
 # Critter avatars
 
 From Pixabay, under the Pixabay Content License (https://pixabay.com/service/license-summary/).
-Each was cropped to the face and scaled to 256 px. The license does not allow passing them on as standalone images.
+Each had its background removed and was trimmed and scaled to 256 px. The license does not allow passing them on as standalone images.
 
 - critter01.png: https://pixabay.com/photos/blob-creature-3d-soft-fluffy-fur-9291676/
 - critter02.png: https://pixabay.com/illustrations/plush-monster-cute-smile-laughing-8207313/

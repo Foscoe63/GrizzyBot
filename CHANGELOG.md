@@ -4,7 +4,7 @@ User-visible changes, newest first. The current version lives in `project.yml`.
 
 ## Unreleased
 
-- **Fuzzy critter avatars.** Bots wear one of sixteen critters in place of the coloured shapes with a visor. Choose one in a bot's settings, or upload your own picture as before. The six shapes are gone.
+- **Fuzzy critter avatars.** Bots wear one of sixteen cut-out critters in place of the coloured shapes with a visor. Choose one in a bot's settings, or upload your own picture as before. The six shapes are gone.
 
 ## 0.23.0 — Update downloads, Local MLX unload
 
