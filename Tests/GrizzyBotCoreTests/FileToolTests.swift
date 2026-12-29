@@ -174,6 +174,11 @@ struct FileToolStoreTests {
         #expect(missing.contains("Nothing written"))
         #expect(try store.botHome.read(botId: botId, path: "notes/w.txt") == source)
 
+        _ = try await run(store, botId, "write_file", ["path": "notes/w.txt", "content": ""])
+        #expect(try store.botHome.read(botId: botId, path: "notes/w.txt") == "")
+        _ = try await run(store, botId, "write_file", ["path": "notes/new-empty.txt", "content": ""])
+        #expect(try store.botHome.read(botId: botId, path: "notes/new-empty.txt") == "")
+
         let broken = try await run(store, botId, "edit_file", ["path": "notes/d.json", "old_text": "1}", "new_text": "}"])
         #expect(broken.contains("Syntax check failed"))
     }
