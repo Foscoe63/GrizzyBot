@@ -155,9 +155,24 @@ public struct BotHomeStore: Sendable {
         case .replace:
             try writeFlexible(botId: botId, path: path, content: content)
         case .append:
-            let existing = (try? readFlexible(botId: botId, path: path)) ?? ""
+            // A file that exists but can't be read as text must fail here; treating it as empty would erase it.
+            var existing = ""
+            do { existing = try readFlexible(botId: botId, path: path) } catch {
+                if let url = try? fileURLFlexible(botId: botId, path: path),
+                   FileManager.default.fileExists(atPath: url.path) { throw error }
+            }
             try writeFlexible(botId: botId, path: path, content: existing + content)
         }
+    }
+
+    /// The file's text with `oldText` swapped for `newText`. Nothing is written, so the caller can
+    /// checkpoint first and a failed match leaves the file alone.
+    public func replacingFlexible(
+        botId: String, path: String, oldText: String, newText: String, replaceAll: Bool = false
+    ) throws -> (content: String, count: Int) {
+        try TextReplacement.apply(
+            to: readFlexible(botId: botId, path: path), oldText: oldText, newText: newText, replaceAll: replaceAll
+        )
     }
 
     public func moveFlexible(botId: String, from: String, to: String) throws {
@@ -646,6 +661,7 @@ public enum BotHomeError: Error, LocalizedError, Sendable, Equatable {
     case wrongType(String)
     case hostDenied
     case shellLaunch(String)
+    case editFailed(String)
 
     public var errorDescription: String? {
         switch self {
@@ -655,10 +671,99 @@ public enum BotHomeError: Error, LocalizedError, Sendable, Equatable {
         case .wrongType(let p): return "Wrong type: \(p)"
         case .hostDenied: return "That path is blocked (secrets). Ask the user to paste the file if they need it."
         case .shellLaunch(let why): return "Could not start the shell: \(why)"
+        case .editFailed(let why): return why
         }
     }
 }
 
+/// Finds the passage an edit means and swaps it, without touching the rest of the file.
+///
+/// An exact match is tried first. Models often misquote indentation or trailing spaces, so the second
+/// pass compares whole lines with their surrounding whitespace ignored. Either way the passage must be
+/// unique unless `replaceAll` is set: an ambiguous edit is refused rather than guessed at.
+public enum TextReplacement {
+    public static func apply(
+        to text: String, oldText: String, newText: String, replaceAll: Bool = false
+    ) throws -> (content: String, count: Int) {
+        guard !oldText.isEmpty else { throw BotHomeError.editFailed("old_text is empty. Use content to write a whole file.") }
+        guard oldText != newText else { throw BotHomeError.editFailed("old_text and new_text are identical, so nothing would change.") }
+
+        var exact: [Range<String.Index>] = []
+        var from = text.startIndex
+        while let hit = text.range(of: oldText, options: .literal, range: from..<text.endIndex) {
+            exact.append(hit)
+            from = hit.upperBound
+        }
+        if !exact.isEmpty {
+            try requireUnique(exact.count, replaceAll: replaceAll)
+            return (text.replacingOccurrences(of: oldText, with: newText, options: .literal), exact.count)
+        }
+        return try applyByLine(to: text, oldText: oldText, newText: newText, replaceAll: replaceAll)
+    }
+
+    private static func requireUnique(_ count: Int, replaceAll: Bool) throws {
+        guard count == 1 || replaceAll else {
+            throw BotHomeError.editFailed("old_text appears \(count) times. Add surrounding lines to make it unique, or set replace_all.")
+        }
+    }
+
+    private static func applyByLine(
+        to text: String, oldText: String, newText: String, replaceAll: Bool
+    ) throws -> (content: String, count: Int) {
+        // `components(separatedBy:)` splits CRLF files too; the "\r" stays on each line.
+        var lines = text.components(separatedBy: "\n")
+        var old = oldText.components(separatedBy: "\n")
+        var new = newText.components(separatedBy: "\n")
+        if old.count > 1, old.last == "" {
+            old.removeLast()
+            if new.last == "" { new.removeLast() }
+        }
+        func bare(_ line: String) -> String { line.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let wanted = old.map(bare)
+
+        var starts: [Int] = []
+        var i = 0
+        if wanted.contains(where: { !$0.isEmpty }) {
+            while i + wanted.count <= lines.count {
+                if lines[i..<(i + wanted.count)].map(bare) == wanted {
+                    starts.append(i)
+                    i += wanted.count
+                } else {
+                    i += 1
+                }
+            }
+        }
+        guard !starts.isEmpty else {
+            throw BotHomeError.editFailed("old_text was not found. Read the file again and copy the passage exactly.")
+        }
+        try requireUnique(starts.count, replaceAll: replaceAll)
+
+        for start in starts.reversed() {
+            let range = start..<(start + old.count)
+            var replacement = newText.isEmpty ? [] : reindent(new, from: old, to: Array(lines[range]))
+            if lines[start].hasSuffix("\r") {
+                replacement = replacement.map { $0.hasSuffix("\r") ? $0 : $0 + "\r" }
+            }
+            lines.replaceSubrange(range, with: replacement)
+        }
+        return (lines.joined(separator: "\n"), starts.count)
+    }
+
+    /// Shifts the new lines by however far the quoted passage's indentation was off from the file's.
+    private static func reindent(_ new: [String], from old: [String], to actual: [String]) -> [String] {
+        func firstIndent(_ lines: [String]) -> String {
+            let line = lines.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? ""
+            return String(line.prefix { $0 == " " || $0 == "\t" })
+        }
+        let quoted = firstIndent(old)
+        let real = firstIndent(actual)
+        guard quoted != real else { return new }
+        return new.map { line in
+            guard !line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, line.hasPrefix(quoted) else { return line }
+            return real + line.dropFirst(quoted.count)
+        }
+    }
+}
 
 /// Lets Stop (task cancellation) reach into a running shell command and kill its process group.
 // @unchecked Sendable: `pid` and `cancelled` are guarded by `lock`.
