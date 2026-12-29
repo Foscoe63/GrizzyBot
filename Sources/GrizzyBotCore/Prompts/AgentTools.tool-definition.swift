@@ -77,22 +77,25 @@ extension AgentToolCatalog {
         )
         add(
             "read_file",
-            description: "Read a UTF-8 file. Relative paths use the bot working folder when set, otherwise the bot home. Absolute/~ paths outside the working folder pause for approval.",
+            description: "Read a text file, or the text of a PDF, Word (.docx, .doc), RTF or ODT document. Relative paths use the bot working folder when set, otherwise the bot home. Absolute/~ paths outside the working folder pause for approval.",
             properties: ["path": stringProp("Relative path (working folder or bot home) or absolute/~ path")],
             required: ["path"]
         )
         add(
             "edit_file",
-            description: "Replace or append a file. Relative paths use the working folder when set, otherwise the bot home.",
+            description: "Change part of a file: pass old_text and new_text, and only that passage changes. To replace the whole file or append to it, pass content instead. Relative paths use the working folder when set, otherwise the bot home.",
             properties: [
                 "path": stringProp("Relative path (working folder or bot home) or absolute/~ path"),
-                "content": stringProp("New contents, or text to append"),
+                "old_text": stringProp("Exact passage to replace, including indentation. Must be unique unless replace_all is true."),
+                "new_text": stringProp("Replacement for old_text; empty to delete it"),
+                "replace_all": boolProp("Replace every occurrence of old_text"),
+                "content": stringProp("Whole new file, or text to append. Not used with old_text."),
                 "mode": .object([
                     "type": .string("string"),
-                    "description": .string("replace (default) or append"),
+                    "description": .string("How content is applied: replace (default) or append"),
                 ]),
             ],
-            required: ["path", "content"]
+            required: ["path"]
         )
         add(
             "move_file",

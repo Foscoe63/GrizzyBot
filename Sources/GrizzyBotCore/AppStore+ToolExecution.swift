@@ -317,8 +317,11 @@ extension AppStore {
         switch name {
         case "write_file":
             let path = resolveToolPath(s("path"))
-            let content = s("content")
             guard !path.isEmpty else { return AgentToolCallResult(output: "path is required") }
+            // Untrimmed: leading indentation and the final newline belong to the file.
+            guard let content = JSONValue.object(args).stringValue("content") else {
+                return AgentToolCallResult(output: "Nothing written. Pass content; an empty string makes an empty file.")
+            }
             if let gated = hostGate(tool: "write_file.host", paths: path, argumentsJSON: argumentsJSON) {
                 return gated
             }
@@ -334,8 +337,9 @@ extension AppStore {
                     ingestMemoryFileIfNeeded(botId: botId, path: path)
                 }
                 let diff = TextDiff.unified(before: before, after: content, path: path)
+                let syntax = await syntaxNote(botId: botId, path: path)
                 return AgentToolCallResult(
-                    output: "Wrote \(path) (\(content.count) chars).\n\(diff)",
+                    output: "Wrote \(path) (\(content.count) chars).\n\(diff)\(syntax)",
                     blocks: [.card(lines: [
                         CardLine(k: "wrote", v: path),
                         CardLine(k: "diff", v: String(diff.prefix(400))),
@@ -363,8 +367,15 @@ extension AppStore {
                         imageJPEGBase64: jpeg
                     )
                 }
-                let content = try botHome.readFlexible(botId: botId, path: path)
-                fileVersionGuard.noteRead(path: fileGuardKey(botId, path), version: FileVersionGuard.version(of: content))
+                let content: String
+                if DocumentText.isDocument(path) {
+                    let url = try botHome.fileURLFlexible(botId: botId, path: path)
+                    content = try await Task.detached { try DocumentText.extract(from: url) }.value
+                    noteFileVersion(botId: botId, path: path)
+                } else {
+                    content = try botHome.readFlexible(botId: botId, path: path)
+                    fileVersionGuard.noteRead(path: fileGuardKey(botId, path), version: FileVersionGuard.version(of: content))
+                }
                 return AgentToolCallResult(
                     output: content,
                     blocks: [.card(lines: [
@@ -417,24 +428,57 @@ extension AppStore {
 
         case "edit_file":
             let path = resolveToolPath(s("path"))
-            let content = s("content")
+            // Untrimmed: indentation and trailing newlines are part of the edit.
+            func raw(_ keys: String...) -> String? {
+                keys.lazy.compactMap { JSONValue.object(args).stringValue($0) }.first
+            }
+            let oldText = raw("old_text", "old_str", "old_string")
+            let newText = raw("new_text", "new_str", "new_string")
+            let content = raw("content")
             let append = s("mode").lowercased() == "append"
             guard !path.isEmpty else { return AgentToolCallResult(output: "path is required") }
+            let targeted = !(oldText ?? "").isEmpty
+            if targeted, newText == nil {
+                return AgentToolCallResult(output: "new_text is required with old_text. Pass an empty string to delete the passage.")
+            }
+            if !targeted, content == nil {
+                return AgentToolCallResult(output: "Nothing changed. Pass old_text and new_text to change part of the file, or content to replace or append.")
+            }
             if let gated = hostGate(tool: "edit_file.host", paths: path, argumentsJSON: argumentsJSON) {
                 return gated
             }
             if let stale = staleFileRefusal(botId: botId, path: path) { return stale }
+            if DocumentText.isBinaryDocument(path) {
+                return AgentToolCallResult(output: "Edit failed: \(path) is a PDF or Word file, which edit_file can't change without destroying it.")
+            }
             do {
+                let before = (try? botHome.readFlexible(botId: botId, path: path)) ?? ""
+                var summary = "\(append ? "Appended" : "Edited") \(path)."
+                var replaced: String?
+                if targeted {
+                    let result = try botHome.replacingFlexible(
+                        botId: botId, path: path, oldText: oldText ?? "", newText: newText ?? "",
+                        replaceAll: s("replace_all").lowercased() == "true"
+                    )
+                    replaced = result.content
+                    summary = "Edited \(path) (\(result.count) replacement\(result.count == 1 ? "" : "s"))."
+                }
                 checkpoint(botId: botId, tool: "edit_file", paths: [path])
-                try botHome.editFlexible(botId: botId, path: path, content: content, mode: append ? .append : .replace)
+                if let replaced {
+                    try botHome.writeFlexible(botId: botId, path: path, content: replaced)
+                } else {
+                    try botHome.editFlexible(botId: botId, path: path, content: content ?? "", mode: append ? .append : .replace)
+                }
                 noteFileVersion(botId: botId, path: path)
                 if !BotHomeStore.isHostPath(path) {
                     refreshFilesMirror(botId: botId)
                     ingestMemoryFileIfNeeded(botId: botId, path: path)
                 }
+                let after = (try? botHome.readFlexible(botId: botId, path: path)) ?? ""
+                summary += "\n" + TextDiff.unified(before: before, after: after, path: path)
                 return AgentToolCallResult(
-                    output: "\(append ? "Appended" : "Edited") \(path).",
-                    blocks: [.card(lines: [CardLine(k: append ? "appended" : "edited", v: path)])]
+                    output: summary + (await syntaxNote(botId: botId, path: path)),
+                    blocks: [.card(lines: [CardLine(k: append && !targeted ? "appended" : "edited", v: path)])]
                 )
             } catch {
                 return AgentToolCallResult(output: "Edit failed: \(error.localizedDescription)")
@@ -2214,6 +2258,13 @@ extension AppStore {
         let created = FileVersionGuard()
         objc_setAssociatedObject(self, &AssociationKey.fileVersionGuard, created, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         return created
+    }
+
+    /// Text to add to a write or edit result when the file no longer parses; empty otherwise.
+    func syntaxNote(botId: String, path: String) async -> String {
+        guard let url = try? botHome.fileURLFlexible(botId: botId, path: path),
+              let problem = await SyntaxCheck.problem(in: url) else { return "" }
+        return "\nSyntax check failed for \(path):\n\(problem)\nFix this before you finish."
     }
 
     func fileGuardKey(_ botId: String, _ path: String) -> String { "\(botId)|\(path)" }

@@ -315,7 +315,7 @@ public enum AgentToolCatalog {
     public static let builtin: [AgentToolDefinition] = [
         .init(id: "write_file", label: "Write file", subtitle: "Write the working folder when set, otherwise bot home"),
         .init(id: "read_file", label: "Read file", subtitle: "Read the working folder, bot home, or approved host paths"),
-        .init(id: "edit_file", label: "Edit file", subtitle: "Replace or append file contents"),
+        .init(id: "edit_file", label: "Edit file", subtitle: "Change part of a file, or replace or append"),
         .init(id: "move_file", label: "Move / rename file", subtitle: "Move files in the working folder or bot home"),
         .init(id: "delete_file", label: "Delete file", subtitle: "Remove files from the working folder or bot home"),
         .init(id: "list_files", label: "List files", subtitle: "List the working folder when set, otherwise bot home"),
